@@ -1,0 +1,199 @@
+// SPDX-License-Identifier: Apache-2.0
+; specs/particle_emitter.t27 -- core law of the T27 particle emitter.
+;
+; One library, one job: any SVG drawing becomes a living cloud of stardust.
+;   START  = full-bleed galactic cloud (first frame, every mount)
+;   FINALE = dust gathers into the drawing (same particle field, one pool)
+;   MORPH  = the same field flows into a new drawing (serial, coalesced)
+;
+; This file is the single source of truth. src/kit.contract.js is GENERATED
+; from it by tools/emit-from-spec.mjs. Do not hand-edit generated files.
+; Runtime port: src/core/*.js. Host glue: src/host/*.js.
+;
+; Law lineage: specs/theme/dust_theme_factory.t27 + dust_scene_transition.t27
+; (apps/website, gHashTag/trinity). This spec keeps the law, drops the
+; lesson-specific chrome. I-numbers continue the dust_scene_transition series.
+;
+; ASCII only (L3). English only (LANG-EN).
+; phi^2 + 1/phi^2 = 3 | TRINITY
+
+module particle_emitter;
+
+pub const KIND : str = "contract";
+pub const ID : str = "particle-emitter";
+pub const VERSION : str = "0.1.0";
+
+; ---- API contract -----------------------------------------------------------
+pub const API_CREATE : str = "createEmitter";
+pub const API_MOUNT : str = "mount";
+pub const API_FLUSH : str = "flush";
+pub const API_MORPH_SCENE : str = "morphScene";
+pub const API_MORPH_TO : str = "morphTo";
+pub const API_WORDS : str = "words";
+pub const API_DESTROY : str = "destroy";
+pub const API_READY : str = "ready";
+pub const API_THEME_REGISTRY : str = "themeRegistry";
+
+; ---- Invariants --------------------------------------------------------------
+; Continued from dust_scene_transition.t27 (I1..I17 live in particle_morph.t27).
+pub const I18_DESTROY_COMPLETE : u8 = 1;   ; destroy() releases GL, tracks, RAF, observers, URLs
+pub const I19_REDUCED_MOTION : u8 = 1;     ; prefers-reduced-motion -> static gather, no drift
+pub const I20_DETERMINISTIC_CLOUD : u8 = 1; ; cloud spawn uses a seeded PRNG, never Math.random
+pub const I21_NO_GLOBAL_POLLUTION : u8 = 1; ; no window.* writes unless installGlobals() is called
+pub const I22_BUDGET_BOUNDED : u8 = 1;      ; particle count + per-frame work are bounded by knobs
+pub const I23_SPEC_IS_SSOT : u8 = 1;        ; kit.contract.js and spec tests are generated
+pub const I24_NO_SILENT_CATCH : u8 = 1;     ; errors go to the injected logger, never swallowed
+pub const I25_TYPED_OPTIONS : u8 = 1;       ; options validated against the theme schema at mount
+
+; ---- First-paint story -------------------------------------------------------
+pub const STORY_IS_DUST : u8 = 1;
+pub const STORY_ONE_FIELD : u8 = 1;
+pub const STORY_CLOUD_FIRST : u8 = 1;
+pub const STORY_NO_HTML_DECK : u8 = 1;
+pub const STORY_FORCE_TRIPTYCH : u8 = 0;
+pub const CLOUD_SHAPE_DEFAULT : str = "galaxy";
+pub const CLOUD_ARMS_DEFAULT : u8 = 3;
+pub const REQUIRE_FAST_FIRST_PAINT : u8 = 1;
+pub const FORBID_LONG_CLOUD_WAIT : u8 = 1;
+
+; ---- Knobs (host converts e2/e4 scale integers) ------------------------------
+pub const K_PARTICLE_SIZE_E4 : u16 = 22;
+pub const K_SAMPLING : u8 = 3;
+pub const K_CLOUD_HOLD_MS : u16 = 280;
+pub const K_GATHER_MS : u16 = 1200;
+pub const K_RETURN_SPEED_E2 : u16 = 92;
+pub const K_VELOCITY_INFLUENCE_E2 : u16 = 8;
+pub const K_CANVAS_LONG : u16 = 1920;
+pub const K_FIRST_PAINT_BUDGET_MS : u16 = 1600;
+pub const K_START_INIT_FALLBACK_MS : u16 = 400;
+pub const K_WORD_HOLD_MS : u16 = 180;
+pub const K_WORD_GATHER_MS : u16 = 700;
+pub const K_VIDEO_UPDATE_MS : u16 = 120;
+pub const K_CLOUD_FILL_E2 : u16 = 142;      ; 1.42
+pub const K_CLOUD_FILL_ASPECT_E2 : u16 = 178; ; 16/9 = 1.777...
+pub const K_CLOUD_TWIST_E2 : u16 = 312;     ; 3.12 rad-ish spiral parameter
+pub const K_CLOUD_DRIFT_E5 : u16 = 68;      ; 0.00068
+pub const K_DISPLACE_STRENGTH_E2 : u16 = 28; ; 0.28
+pub const K_DISPLACE_RADIUS_E2 : u16 = 9;   ; 0.09
+pub const K_MORPH_HOME_SNAP_CENTI : u8 = 100;
+pub const K_SCRUB_COMMIT_THRESH_CENTI : u8 = 88;
+pub const K_MORPH_COALESCE_MS : u16 = 48;
+pub const K_MORPH_QUEUE_DEPTH : u8 = 1;
+pub const K_BOOT_MAX_MS : u16 = 4200;
+pub const K_MAX_PARTICLES : u32 = 240000;   ; hard cap, I22
+pub const K_FLUSH_IDLE_MS : u16 = 180;      ; rebake poll while idle
+pub const K_SPACING_FOV_DEG : u8 = 75;
+pub const K_SPACING_DIST_E2 : u8 = 115;     ; 1.15
+pub const K_SPACING_FACTOR_E2 : u8 = 52;    ; 0.52
+pub const K_SPACING_SAMPLE_LONG : u16 = 2200;
+pub const K_WORD_SIZE_MIN : u8 = 16;
+pub const K_WORD_SIZE_MAX : u8 = 22;
+pub const K_GLYPH_LBL_PX : u16 = 58;
+pub const K_GLYPH_SUB_PX : u16 = 32;
+pub const K_GLYPH_SUB_STROKE_E2 : u16 = 14;
+pub const K_GLYPH_LETTER_SPACING : str = "0.03em";
+pub const K_GLYPH_TEXT_FILL : str = "#f8fafc";
+pub const K_GLYPH_SUB_FILL : str = "#e2e8f0";
+pub const K_LUMA_CRUSH : u8 = 90;           ; luma threshold of the anti-alias crush
+pub const K_INK_R : u8 = 236;               ; crushed ink color
+pub const K_INK_G : u8 = 242;
+pub const K_INK_B : u8 = 248;
+pub const K_BOOT_LOGO_MARK_PX : u8 = 72;
+pub const K_BOOT_FADE_MS : u16 = 280;
+pub const K_BOOT_HOLD_MS : u16 = 120;
+
+; ---- Theme schema ------------------------------------------------------------
+pub const THEME_REQUIRED : [8]str = [
+    "id",
+    "svgSelector",
+    "wordSelector",
+    "viewBox",
+    "shelfClass",
+    "shelfPoses",
+    "restPoseClasses",
+    "colors"
+];
+pub const THEME_OPTIONAL : [3]str = ["plateParticle", "wordParticle", "canvasLong"];
+pub const DEFAULT_SVG_SELECTOR : str = "svg.nn-tv, svg.nn-dust, svg.dk-svg, svg.ig-triptych-svg, .ls-chart > svg";
+pub const DEFAULT_WORD_SELECTOR : str = ".pgl-clip, .dust-word, .nn-ask";
+pub const DEFAULT_VIEWBOX : str = "0 18 1600 612";
+pub const DEFAULT_CANVAS_LONG : u16 = 1920;
+pub const COLOR_SILVER : str = "#d5deea";
+pub const COLOR_TEXT : str = "#eef3f9";
+pub const COLOR_GOLD : str = "#e4b15a";
+pub const FONT_STACK : str = "Inter, system-ui, sans-serif";
+
+; ---- Cases (behavior contract) ------------------------------------------------
+pub const CASE_FIRST_MOUNT : str = "first_mount";
+pub const CASE_MORPH_SCENE : str = "morph_scene";
+pub const CASE_MORPH_WORDS : str = "morph_words";
+pub const CASE_RAPID_MORPH : str = "rapid_morph";
+pub const CASE_SAME_KEY : str = "same_key";
+pub const CASE_RESIZE : str = "resize";
+pub const CASE_DESTROY : str = "destroy";
+pub const CASE_REDUCED_MOTION : str = "reduced_motion";
+pub const CASE_EMPTY_TARGET : str = "empty_target";
+pub const CASE_TARGET_HIDDEN : str = "target_hidden";
+pub const CASES : [10]str = [
+    "first_mount", "morph_scene", "morph_words", "rapid_morph", "same_key",
+    "resize", "destroy", "reduced_motion", "empty_target", "target_hidden"
+];
+
+; ---- Tests -------------------------------------------------------------------
+test emitter_api_contract {
+    assert API_CREATE == "createEmitter";
+    assert API_MORPH_SCENE == "morphScene";
+    assert API_DESTROY == "destroy";
+    assert API_READY == "ready";
+}
+
+test emitter_invariants {
+    assert I18_DESTROY_COMPLETE == 1;
+    assert I19_REDUCED_MOTION == 1;
+    assert I20_DETERMINISTIC_CLOUD == 1;
+    assert I21_NO_GLOBAL_POLLUTION == 1;
+    assert I22_BUDGET_BOUNDED == 1;
+    assert I23_SPEC_IS_SSOT == 1;
+    assert I24_NO_SILENT_CATCH == 1;
+    assert I25_TYPED_OPTIONS == 1;
+}
+
+test emitter_story {
+    assert STORY_CLOUD_FIRST == 1;
+    assert STORY_ONE_FIELD == 1;
+    assert CLOUD_SHAPE_DEFAULT == "galaxy";
+    assert CLOUD_ARMS_DEFAULT == 3;
+    assert REQUIRE_FAST_FIRST_PAINT == 1;
+}
+
+test emitter_knobs_bounded {
+    assert K_PARTICLE_SIZE_E4 >= 10 && K_PARTICLE_SIZE_E4 <= 60;
+    assert K_SAMPLING >= 1 && K_SAMPLING <= 8;
+    assert K_CLOUD_HOLD_MS + K_GATHER_MS <= K_FIRST_PAINT_BUDGET_MS;
+    assert K_START_INIT_FALLBACK_MS <= 500;
+    assert K_WORD_HOLD_MS <= 300;
+    assert K_WORD_GATHER_MS <= 900;
+    assert K_RETURN_SPEED_E2 >= 48 && K_RETURN_SPEED_E2 <= 100;
+    assert K_VELOCITY_INFLUENCE_E2 <= 12;
+    assert K_MORPH_QUEUE_DEPTH == 1;
+    assert K_MAX_PARTICLES >= 60000;
+    assert K_BOOT_MAX_MS >= 4200 && K_BOOT_MAX_MS <= 6000;
+    assert K_LUMA_CRUSH >= 60 && K_LUMA_CRUSH <= 120;
+    assert K_CLOUD_FILL_E2 == 142;
+    assert K_CLOUD_TWIST_E2 == 312;
+}
+
+test emitter_theme_schema {
+    assert THEME_REQUIRED[0] == "id";
+    assert THEME_REQUIRED[7] == "colors";
+    assert THEME_OPTIONAL[0] == "plateParticle";
+    assert DEFAULT_SVG_SELECTOR != "";
+    assert DEFAULT_VIEWBOX != "";
+}
+
+test emitter_cases {
+    assert CASES[0] == "first_mount";
+    assert CASES[6] == "destroy";
+    assert CASES[7] == "reduced_motion";
+    assert CASES[9] == "target_hidden";
+}

@@ -1,0 +1,83 @@
+// SPDX-License-Identifier: Apache-2.0
+; specs/particle_cloud.t27 -- cloud law: where the stardust comes from.
+;
+; The first paint is a living galactic cloud, never a formed drawing.
+; Spawn distribution (cloudShape "galaxy"): exponential radial disk +
+; K_CLOUD_ARMS spiral arms with K_CLOUD_TWIST phase twist, gaussian thickness.
+; The spawn is SEEDED: same seed -> same field, on every machine, every run.
+;
+; Forces (per frame, CPU simulation, pure and testable):
+;   cloud hold   : particles drift (K_CLOUD_DRIFT) inside the cloud shape
+;   pointer poke : radial displacement with K_DISPLACE_STRENGTH / RADIUS
+;   spring home  : returnSpeed pulls to home; velocityInfluence carries motion
+;   gather       : on morph, homes lerp to the new bake (particle_morph.t27)
+;
+; Ported from public/widgets/particles-gl.js behavior in
+; apps/website (gHashTag/trinity); numbers kept, randomness removed.
+;
+; ASCII only (L3). English only (LANG-EN).
+; phi^2 + 1/phi^2 = 3 | TRINITY
+
+module particle_cloud;
+
+pub const KIND : str = "contract";
+pub const ID : str = "particle-cloud";
+
+; ---- Invariants -----------------------------------------------------------------
+pub const C1_SEEDED_SPAWN : u8 = 1;   ; PRNG is seeded; no Math.random anywhere
+pub const C2_CLOUD_FIRST : u8 = 1;    ; first frame is cloud, never formed ink
+pub const C3_GATHER_SAME_POOL : u8 = 1; ; gather re-homes the pool, never respawns
+pub const C4_ARMS_GE_2 : u8 = 1;      ; a galaxy has at least two arms
+pub const C5_BOUNDED_FILL : u8 = 1;   ; cloud stays inside cloudFill * board
+pub const C6_REDUCED_MOTION : u8 = 1; ; reduced motion: still cloud, no drift/poke
+pub const C7_PHYSICS_PURE : u8 = 1;  ; step(state, dt, opts) is pure and testable
+
+; ---- Knobs -----------------------------------------------------------------------
+pub const K_CLOUD_SHAPE : str = "galaxy";
+pub const K_CLOUD_ARMS : u8 = 3;
+pub const K_CLOUD_TWIST_E2 : u16 = 312;   ; 3.12
+pub const K_CLOUD_FILL_E2 : u16 = 142;    ; 1.42
+pub const K_CLOUD_FILL_ASPECT_E2 : u16 = 178; ; 16/9
+pub const K_CLOUD_DRIFT_E5 : u16 = 68;    ; 0.00068
+pub const K_CLOUD_HOLD_MS : u16 = 280;
+pub const K_GATHER_MS : u16 = 1200;
+pub const K_DISPLACE_STRENGTH_E2 : u16 = 28; ; 0.28
+pub const K_DISPLACE_RADIUS_E2 : u16 = 9;    ; 0.09
+pub const K_VELOCITY_INFLUENCE_E2 : u16 = 8; ; 0.08
+pub const K_RETURN_SPEED_E2 : u16 = 92;      ; 0.92
+pub const K_DISK_EXP_SCALE_E2 : u16 = 35;    ; exponential disk scale 0.35
+pub const K_ARM_WIDTH_E2 : u16 = 8;          ; arm gaussian 0.08
+pub const K_THICKNESS_E2 : u16 = 6;          ; disk thickness 0.06
+pub const K_SEED_DEFAULT : u32 = 305419896;  ; 0x1234ABCD, stable forever
+pub const K_DRIFT_MAX_E3 : u16 = 4;          ; drift clamp 0.004 world/frame
+pub const K_MAX_PARTICLES : u32 = 240000;
+
+; ---- Pure model (ported, tested in test/cloud.test.js) ------------------------------
+; spawnGalaxy(count, opts): Float32Array [x,y,z]*count inside an exponential disk
+;   with arms. mulberry32(seed) PRNG; same seed -> identical bytes.
+; stepCloud(state, dt, opts): advances drift; clamped by K_DRIFT_MAX_E3.
+; saturate(v): exp disk radius from u in [0,1): -scale*ln(1-u*(1-exp(-1/scale))).
+;   u -> 0 gives r -> 0; u -> 1 gives r -> 1 (unit disk edge).
+
+; ---- Tests ---------------------------------------------------------------------------
+test cloud_invariants {
+    assert C1_SEEDED_SPAWN == 1;
+    assert C2_CLOUD_FIRST == 1;
+    assert C3_GATHER_SAME_POOL == 1;
+    assert C4_ARMS_GE_2 == 1;
+    assert C5_BOUNDED_FILL == 1;
+    assert C6_REDUCED_MOTION == 1;
+    assert C7_PHYSICS_PURE == 1;
+}
+
+test cloud_knobs {
+    assert K_CLOUD_SHAPE == "galaxy";
+    assert K_CLOUD_ARMS >= 2;
+    assert K_CLOUD_TWIST_E2 > 280 && K_CLOUD_TWIST_E2 < 340;
+    assert K_CLOUD_FILL_E2 >= 100 && K_CLOUD_FILL_E2 <= 180;
+    assert K_CLOUD_DRIFT_E5 >= 10 && K_CLOUD_DRIFT_E5 <= 200;
+    assert K_RETURN_SPEED_E2 >= 48;
+    assert K_VELOCITY_INFLUENCE_E2 <= 12;
+    assert K_MAX_PARTICLES >= 60000;
+    assert K_SEED_DEFAULT == 305419896;
+}

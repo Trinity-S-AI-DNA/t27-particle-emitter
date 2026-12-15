@@ -1,0 +1,5 @@
+# Generated artifacts are produced by t27c from specs/; never committed hand-edited.
+/generated/
+.DS_Store
+*.log
+node_modules/

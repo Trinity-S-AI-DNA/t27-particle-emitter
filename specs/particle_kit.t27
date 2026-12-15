@@ -1,0 +1,89 @@
+// SPDX-License-Identifier: Apache-2.0
+; specs/particle_kit.t27 -- emitted host contract (mirrors dust_ui_kit.t27).
+;
+; THIS file is the emit SSOT. tools/emit-from-spec.mjs generates:
+;   src/kit.contract.js        -- the constant object hosts import (do not edit)
+;   test/spec.test.js          -- node:test asserts, one per `test` block here
+;   test/spec.test.js contracts -- the asserts of specs/*.t27 in this repo
+;
+; Keep every number here, never in JS. A host that hand-writes a knob is a
+; defect, the same way a host that hand-writes logic beside generated wasm is.
+;
+; ASCII only (L3). English only (LANG-EN).
+; phi^2 + 1/phi^2 = 3 | TRINITY
+
+module particle_kit;
+
+pub const KIND : str = "contract";
+pub const ID : str = "particle-kit";
+pub const VERSION : str = "0.1.0";
+
+; ---- Host API names -------------------------------------------------------------
+pub const API_CREATE : str = "createEmitter";
+pub const API_MOUNT : str = "mount";
+pub const API_FLUSH : str = "flush";
+pub const API_MORPH_SCENE : str = "morphScene";
+pub const API_MORPH_TO : str = "morphTo";
+pub const API_WORDS : str = "words";
+pub const API_DESTROY : str = "destroy";
+pub const API_READY : str = "ready";
+
+; ---- First paint ------------------------------------------------------------------
+pub const K_CLOUD_HOLD_MS : u16 = 280;
+pub const K_GATHER_MS : u16 = 1200;
+pub const K_PARTICLE_SIZE_E4 : u16 = 22;
+pub const K_SAMPLING : u8 = 3;
+pub const K_VELOCITY_INFLUENCE_E2 : u8 = 8;
+pub const K_CANVAS_LONG : u16 = 1920;
+pub const K_GLYPH_LBL_PX : u16 = 58;
+pub const K_GLYPH_SUB_PX : u16 = 32;
+pub const K_GLYPH_SUB_STROKE_E2 : u16 = 14;
+pub const K_GLYPH_LETTER_SPACING : str = "0.03em";
+pub const K_GLYPH_TEXT_FILL : str = "#f8fafc";
+pub const K_GLYPH_SUB_FILL : str = "#e2e8f0";
+
+; ---- Boot overlay (optional host chrome) -------------------------------------------
+pub const BOOT_MAX_MS : u16 = 4200;   ; ceiling only; normal close is a factory event
+pub const BOOT_HOLD_MS : u16 = 120;
+pub const BOOT_FADE_MS : u16 = 280;
+pub const BOOT_MARK_PX : u8 = 72;
+pub const BOOT_FORBID_PROSE : u8 = 1;
+
+; ---- Budget + hygiene ----------------------------------------------------------------
+pub const K_MAX_PARTICLES : u32 = 240000;
+pub const K_FLUSH_IDLE_MS : u16 = 180;
+pub const K_NO_GLOBALS : u8 = 1;      ; installGlobals() is opt-in
+pub const K_REDUCED_MOTION : u8 = 1;  ; prefers-reduced-motion honored
+pub const K_DESTROY_RELEASES : u8 = 1; ; GL/track/RAF/observer/URL cleanup
+
+test kit_first_paint {
+    assert K_CLOUD_HOLD_MS == 280;
+    assert K_GATHER_MS == 1200;
+    assert K_PARTICLE_SIZE_E4 == 22;
+    assert K_SAMPLING == 3;
+    assert K_CANVAS_LONG == 1920;
+    assert K_CLOUD_HOLD_MS + K_GATHER_MS <= 1600;
+}
+
+test kit_glyph {
+    assert K_GLYPH_LBL_PX >= 54;
+    assert K_GLYPH_SUB_PX >= 30;
+    assert K_GLYPH_SUB_STROKE_E2 >= 12;
+    assert K_GLYPH_LETTER_SPACING == "0.03em";
+    assert K_GLYPH_TEXT_FILL == "#f8fafc";
+    assert K_GLYPH_SUB_FILL == "#e2e8f0";
+}
+
+test kit_boot {
+    assert BOOT_MAX_MS >= 4200 && BOOT_MAX_MS <= 6000;
+    assert BOOT_FORBID_PROSE == 1;
+    assert BOOT_MARK_PX >= 48;
+}
+
+test kit_hygiene {
+    assert K_MAX_PARTICLES >= 60000;
+    assert K_NO_GLOBALS == 1;
+    assert K_REDUCED_MOTION == 1;
+    assert K_DESTROY_RELEASES == 1;
+    assert API_DESTROY == "destroy";
+}

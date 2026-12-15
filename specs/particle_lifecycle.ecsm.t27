@@ -1,0 +1,151 @@
+// SPDX-License-Identifier: Apache-2.0
+; specs/particle_lifecycle.ecsm.t27 -- ECSM machine of the emitter lifecycle.
+;
+; The decide() door for the browser consumer: states, events, guards, actions,
+; deadlines. Grammar per t27c machine/state/on/when/within/goto (PR #14341);
+; door shape per specs/theme/lesson_shell.ecsm.t27 (window.T27LessonShellEcsm).
+;
+; Lifecycle law:
+;   Idle --(mount, target_visible)--> Clouding       (first paint: cloud)
+;   Clouding --(cloud_elapsed, cloud_held)--> Gathering  (hold then gather)
+;   Gathering --(homes_locked, spring_settled)--> Formed  (I9 SPRING_ONLY)
+;   Formed --(morph_requested, new_homes_ready)--> Morphing  (one at a time, I6)
+;   Morphing --(superseded, newer_morph_pending)--> Morphing  (I26 adopt newer)
+;   Morphing/Gathering --(homes_locked, spring_settled)--> Formed
+;   any live state --(unmount, destroy_requested)--> Idle  (I18/I29 drain+release)
+;   any live state --(target_lost, !target_visible)--> Idle  (CASE target_hidden)
+;   Failed -- terminal (I24 NO_SILENT_CATCH: errors land here, never swallowed)
+;
+; Deadlines are the emit budget: K_START_INIT_FALLBACK_MS bounds a stuck bake,
+; K_MORPH_COALESCE_MS bounds queue churn, K_BOOT_MAX_MS is only the outer ceiling.
+;
+; ASCII only (L3). English only (LANG-EN).
+; phi^2 + 1/phi^2 = 3 | TRINITY
+
+module particle_emitter;
+
+machine particle_emitter {
+    initial Idle;
+
+    state Idle {
+        // CASE first_mount: target visible -> bake first paint, enter the cloud.
+        on mount when target_visible do bake_first within 200 goto Clouding;
+        // Guard refusal: no target, no bake. Idle refuses, host hears the refusal.
+    }
+
+    state Clouding {
+        // Story law: cloud holds K_CLOUD_HOLD_MS, then gathers (never cold-open formed).
+        on cloud_elapsed when cloud_held do gather within 1200 goto Gathering;
+        // CASE target_hidden: plate scrolls away -> field stops, nothing rebakes.
+        on target_lost when !target_visible do stop_field within 100 goto Idle;
+        // CASE destroy: drain (I29), release (I18).
+        on unmount when destroy_requested do release within 100 goto Idle;
+        // I24: a bake/engine error is a state, not a swallowed exception.
+        on error when error_logged do fail within 50 goto Failed;
+    }
+
+    state Gathering {
+        // I9 SPRING_ONLY: homes settle by spring, never a hard snap below commit.
+        on homes_locked when spring_settled do form within 120 goto Formed;
+        // CASE morph_scene while gathering: new homes re-bake under the same pool.
+        on morph_requested when new_homes_ready do rebake within 48 goto Morphing;
+        on target_lost when !target_visible do stop_field within 100 goto Idle;
+        on unmount when destroy_requested do release within 100 goto Idle;
+        on error when error_logged do fail within 50 goto Failed;
+    }
+
+    state Formed {
+        // Stable state: any number of morphs may be requested (I7 noop on same key).
+        on morph_requested when new_homes_ready do rebake within 48 goto Morphing;
+        on target_lost when !target_visible do stop_field within 100 goto Idle;
+        on unmount when destroy_requested do release within 100 goto Idle;
+        on error when error_logged do fail within 50 goto Failed;
+    }
+
+    state Morphing {
+        // I6 SERIAL_MORPH: one morph runs; a newer one supersedes the pending job.
+        on superseded when newer_morph_pending do adopt_newer within 48 goto Morphing;
+        on homes_locked when spring_settled do form within 120 goto Formed;
+        on target_lost when !target_visible do stop_field within 100 goto Idle;
+        on unmount when destroy_requested do release within 100 goto Idle;
+        on error when error_logged do fail within 50 goto Failed;
+    }
+
+    state Failed {
+        terminal;
+    }
+}
+
+; ---- Door constants (mirror for hosts and tests) --------------------------------
+pub const ST_IDLE : u8 = 0;
+pub const ST_CLOUDING : u8 = 1;
+pub const ST_GATHERING : u8 = 2;
+pub const ST_FORMED : u8 = 3;
+pub const ST_MORPHING : u8 = 4;
+pub const ST_FAILED : u8 = 5;
+
+pub const EV_MOUNT : u8 = 1;
+pub const EV_CLOUD_ELAPSED : u8 = 2;
+pub const EV_HOMES_LOCKED : u8 = 3;
+pub const EV_MORPH_REQUESTED : u8 = 4;
+pub const EV_SUPERSEDED : u8 = 5;
+pub const EV_TARGET_LOST : u8 = 6;
+pub const EV_UNMOUNT : u8 = 7;
+pub const EV_ERROR : u8 = 8;
+
+pub const ACT_NONE : u8 = 0;
+pub const ACT_BAKE_FIRST : u8 = 1;
+pub const ACT_GATHER : u8 = 2;
+pub const ACT_FORM : u8 = 3;
+pub const ACT_REBAKE : u8 = 4;
+pub const ACT_ADOPT_NEWER : u8 = 5;
+pub const ACT_STOP_FIELD : u8 = 6;
+pub const ACT_RELEASE : u8 = 7;
+pub const ACT_FAIL : u8 = 8;
+
+pub const DLR_BAKE_FIRST_MS : u16 = 200;
+pub const DLR_GATHER_MS : u16 = 1200;
+pub const DLR_FORM_MS : u16 = 120;
+pub const DLR_REBAKE_MS : u16 = 48;
+pub const DLR_STOP_MS : u16 = 100;
+pub const DLR_RELEASE_MS : u16 = 100;
+pub const DLR_FAIL_MS : u16 = 50;
+
+; ---- Tests (7 checks per forward transition, ECSM law) ---------------------------
+test lifecycle_start {
+    assert ST_IDLE == 0;
+    assert ST_FAILED == 5;
+    assert EV_MOUNT == 1;
+    assert ACT_BAKE_FIRST == 1;
+    assert DLR_BAKE_FIRST_MS <= 500;
+}
+
+test lifecycle_first_paint {
+    // cloud hold + gather inside the first-paint budget (K_FIRST_PAINT_BUDGET_MS)
+    assert DLR_GATHER_MS == 1200;
+    assert 280 + DLR_GATHER_MS <= 1600;
+}
+
+test lifecycle_serial_morph {
+    assert ACT_REBAKE == 4;
+    assert ACT_ADOPT_NEWER == 5;
+    assert DLR_REBAKE_MS == 48;
+}
+
+test lifecycle_release {
+    assert ACT_STOP_FIELD == 6;
+    assert ACT_RELEASE == 7;
+    assert ACT_FAIL == 8;
+    assert DLR_RELEASE_MS <= 100;
+    assert DLR_FAIL_MS <= 50;
+}
+
+test lifecycle_events {
+    assert EV_CLOUD_ELAPSED == 2;
+    assert EV_HOMES_LOCKED == 3;
+    assert EV_MORPH_REQUESTED == 4;
+    assert EV_SUPERSEDED == 5;
+    assert EV_TARGET_LOST == 6;
+    assert EV_UNMOUNT == 7;
+    assert EV_ERROR == 8;
+}

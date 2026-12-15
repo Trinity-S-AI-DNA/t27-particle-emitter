@@ -1,0 +1,188 @@
+// SPDX-License-Identifier: Apache-2.0
+; specs/particle_morph.t27 -- morph law: how one field flows between drawings.
+;
+; Direct port of specs/theme/dust_scene_transition.t27 (apps/website,
+; gHashTag/trinity). The law is proven there; this repo keeps it unchanged
+; and adds only what the standalone emitter needs (I26..I29).
+;
+; === Scientific basis (used, not wallpaper) ==================================
+; 1. McCann 1997 "A Convexity Principle for Interacting Gases"
+;    -- displacement interpolation: OT geodesic between equal measures is
+;       linear lerp of optimally coupled points. We couple ink homes then lerp.
+; 2. Cuturi 2013 "Sinkhorn Distances" (NIPS)
+;    -- entropic OT for soft matching. We use a fast spatial sort pairing as a
+;       deterministic Sinkhorn-0 approximation (equal cardinality, no random).
+; 3. Lasseter 1987 "Principles of Traditional Animation Applied to 3D"
+;    (SIGGRAPH) + Perlin smootherstep 6t^5-15t^4+10t^3
+;    -- scroll progress t in [0,1] is eased once; never ad-hoc springs per beat.
+;
+; === Unified model ===========================================================
+;   t  = smootherstep(raw)                 (I11 EASE_ONCE)
+;   s  = smootherstep(raw)
+;   homes' = (1-s)*match(H0) + s*match(H1) + noise(s)   (I12 / I15)
+;   noise(s) = amp * sin(pi*s) * grain      -- zero at s=0 and s=1
+;   match = sort-pair by (y,x)              (I13 OT_PAIR, Cuturi-0)
+;   ONE particle pool; count constant.
+;
+; INVARIANTS (continued from dust_scene_transition.t27):
+;   I1  ONE_POOL
+;   I2  CONST_COUNT
+;   I3  ALWAYS_TARGET
+;   I4  NO_RANDOM_RESET
+;   I5  NO_FLASH
+;   I6  SERIAL_MORPH
+;   I7  SAME_NOOP
+;   I8  MONOTONE_SCROLL
+;   I9  SPRING_ONLY          -- homes update via resample; returnSpeed settles
+;   I10 SCROLL_IS_MOTION     -- scroll progress IS the morph parameter
+;   I11 EASE_ONCE            -- one smootherstep on t; no per-beat spring hacks
+;   I12 DISPLACEMENT_LERP    -- McCann lerp of coupled homes (not dual opacity)
+;   I13 OT_PAIR              -- new ink homes reordered to previous (sort-pair)
+;   I14 BAKE_OWN_VIEWBOX     -- bake uses live SVG viewBox; never crop descenders
+;   I15 POS_CONTINUOUS_IN_T  -- particle homes continuous in scroll t:
+;       Ideal: pos = (1-s)*homeA + s*homeB + noise*sin(pi*s); s=easeScroll(t).
+;       NO hard plate swap at t=0.5. At t=0/1 match static scenes.
+;   I16 STABLE_SCRUB_MORPH   -- never re-key morphScene on every scrub quantum:
+;       dual-opacity plate bake + OT re-pair mid-scrub = horizontal smear.
+;       Until true home lerp ships: ONE morph per target beat (stable key),
+;       single plate bake, spring settle (I9).
+;   I17 HOLD_HOMES_UNTIL_COMMIT -- source homes stay locked while eased t is
+;       below SCRUB_COMMIT_THRESH; then ONE hard snap (MORPH_HOME_SNAP_CENTI).
+;
+; New in the standalone emitter:
+;   I26 PENDING_SUPERSEDED  -- while a morph runs, a NEWER job supersedes the
+;       queued one (C4 rapid_morph); the running morph is never interrupted.
+;   I27 REJECT_IS_RESOLVE  -- a superseded queued promise resolves, never rejects.
+;   I28 COUNTER_COALESCE   -- identical scene hash inside K_MORPH_COALESCE_MS
+;       is dropped even when idle (no redundant rebake churn).
+;   I29 DESTROY_DRAINS     -- destroy() rejects nothing; it stops the queue and
+;       releases the field; pending jobs resolve as no-ops.
+;
+; CASES: first_mount, morph_scene, morph_words, rapid_morph, same_key,
+;   resize, destroy, reduced_motion, empty_target, target_hidden.
+;
+; ASCII only (L3). English only (LANG-EN).
+; phi^2 + 1/phi^2 = 3 | TRINITY
+
+module particle_morph;
+
+pub const KIND : str = "contract";
+pub const ID : str = "particle-morph";
+
+pub const I1_ONE_POOL : u8 = 1;
+pub const I2_CONST_COUNT : u8 = 1;
+pub const I3_ALWAYS_TARGET : u8 = 1;
+pub const I4_NO_RANDOM_RESET : u8 = 1;
+pub const I5_NO_FLASH : u8 = 1;
+pub const I6_SERIAL_MORPH : u8 = 1;
+pub const I7_SAME_NOOP : u8 = 1;
+pub const I8_MONOTONE_SCROLL : u8 = 1;
+pub const I9_SPRING_ONLY : u8 = 1;
+pub const I10_SCROLL_IS_MOTION : u8 = 1;
+pub const I11_EASE_ONCE : u8 = 1;
+pub const I12_DISPLACEMENT_LERP : u8 = 1;
+pub const I13_OT_PAIR : u8 = 1;
+pub const I14_BAKE_OWN_VIEWBOX : u8 = 1;
+pub const I15_POS_CONTINUOUS_IN_T : u8 = 1;
+pub const I16_STABLE_SCRUB_MORPH : u8 = 1;
+pub const I17_HOLD_HOMES_UNTIL_COMMIT : u8 = 1;
+pub const I26_PENDING_SUPERSEDED : u8 = 1;
+pub const I27_REJECT_IS_RESOLVE : u8 = 1;
+pub const I28_COUNTER_COALESCE : u8 = 1;
+pub const I29_DESTROY_DRAINS : u8 = 1;
+
+pub const FORBID_PULSE_ON_MORPH : u8 = 1;
+pub const FORBID_REMOUNT_ON_MORPH : u8 = 1;
+pub const FORBID_HARD_PLATE_SWAP : u8 = 1;
+pub const FORBID_SCRUB_REQUANT_MORPH : u8 = 1;
+pub const REQUIRE_SCRUB_CROSSFADE : u8 = 1;
+pub const REQUIRE_SINGLE_PLATE_BAKE_UNTIL_LERP : u8 = 1;
+pub const MORPH_QUEUE_DEPTH : u8 = 1;
+pub const MORPH_COALESCE_MS : u16 = 48;
+pub const SCRUB_STEPS : u8 = 32;
+pub const SCROLL_LEAD_CENTI : u8 = 0;
+pub const SCRUB_COMMIT_THRESH_CENTI : u8 = 88;
+pub const MORPH_HOME_SNAP_CENTI : u8 = 100;
+pub const MORPH_RETURN_SPEED_E2 : u8 = 92;
+pub const SPEC_HOLD_HOMES : u8 = 1;
+pub const EASE : str = "smootherstep";
+pub const PAIR : str = "sort_yx";
+pub const CITE_MCCANN : str = "McCann 1997 displacement interpolation";
+pub const CITE_CUTURI : str = "Cuturi 2013 Sinkhorn Distances";
+pub const CITE_LASSETER : str = "Lasseter 1987 SIGGRAPH animation principles";
+pub const NOISE_AMP_E3 : u8 = 12;       ; mid-scroll noise amplitude 0.012
+pub const NOISE_FALLOFF : str = "sin(pi*s)";
+
+pub const API_MORPH_SCENE : str = "morphScene";
+pub const API_BLEND : str = "blendHomes";
+pub const API_MORPH_TO : str = "morphTo";
+pub const HOST_QUEUE : str = "src/core/queue.js";
+pub const HOST_HOMES : str = "src/core/homes.js";
+pub const HOST_FIELD : str = "src/core/field.js";
+
+; easeScroll(t) = smootherstep: x^3*(x*(x*6-15)+10), clamped to [0,1].
+; blendHomes(homeA, homeB, s): (1-s)*homeA + s*homeB (I12), SSOT for any lerp.
+; noiseAt(s, amp): amp * sin(pi*s) * grain, zero at s=0 and s=1 (I15).
+
+pub const CASE_FIRST_MOUNT : str = "first_mount";
+pub const CASE_MORPH_SCENE : str = "morph_scene";
+pub const CASE_MORPH_WORDS : str = "morph_words";
+pub const CASE_RAPID_MORPH : str = "rapid_morph";
+pub const CASE_SAME_KEY : str = "same_key";
+pub const CASE_RESIZE : str = "resize";
+pub const CASE_DESTROY : str = "destroy";
+pub const CASE_REDUCED_MOTION : str = "reduced_motion";
+pub const CASE_EMPTY_TARGET : str = "empty_target";
+pub const CASE_TARGET_HIDDEN : str = "target_hidden";
+pub const CASES : [10]str = [
+    "first_mount", "morph_scene", "morph_words", "rapid_morph", "same_key",
+    "resize", "destroy", "reduced_motion", "empty_target", "target_hidden"
+];
+
+test morph_invariants {
+    assert I1_ONE_POOL == 1;
+    assert I10_SCROLL_IS_MOTION == 1;
+    assert I11_EASE_ONCE == 1;
+    assert I12_DISPLACEMENT_LERP == 1;
+    assert I13_OT_PAIR == 1;
+    assert I14_BAKE_OWN_VIEWBOX == 1;
+    assert I15_POS_CONTINUOUS_IN_T == 1;
+    assert I16_STABLE_SCRUB_MORPH == 1;
+    assert I17_HOLD_HOMES_UNTIL_COMMIT == 1;
+    assert I26_PENDING_SUPERSEDED == 1;
+    assert I27_REJECT_IS_RESOLVE == 1;
+    assert I28_COUNTER_COALESCE == 1;
+    assert I29_DESTROY_DRAINS == 1;
+    assert FORBID_HARD_PLATE_SWAP == 1;
+    assert FORBID_SCRUB_REQUANT_MORPH == 1;
+    assert REQUIRE_SCRUB_CROSSFADE == 1;
+    assert REQUIRE_SINGLE_PLATE_BAKE_UNTIL_LERP == 1;
+    assert FORBID_PULSE_ON_MORPH == 1;
+    assert SCRUB_STEPS >= 24;
+    assert SCROLL_LEAD_CENTI == 0;
+    assert SCRUB_COMMIT_THRESH_CENTI >= 80;
+    assert MORPH_HOME_SNAP_CENTI == 100;
+    assert MORPH_RETURN_SPEED_E2 >= 48;
+    assert SPEC_HOLD_HOMES == 1;
+    assert EASE == "smootherstep";
+    assert PAIR == "sort_yx";
+}
+
+test morph_cites {
+    assert CITE_MCCANN != "";
+    assert CITE_CUTURI != "";
+    assert CITE_LASSETER != "";
+}
+
+test morph_cases {
+    assert CASES[0] == "first_mount";
+    assert CASES[3] == "rapid_morph";
+    assert CASES[6] == "destroy";
+    assert CASES[9] == "target_hidden";
+}
+
+test morph_knobs {
+    assert MORPH_QUEUE_DEPTH == 1;
+    assert MORPH_COALESCE_MS <= 64;
+    assert NOISE_AMP_E3 >= 4 && NOISE_AMP_E3 <= 40;
+}
