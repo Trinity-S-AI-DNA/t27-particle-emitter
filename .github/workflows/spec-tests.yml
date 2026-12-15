@@ -1,0 +1,59 @@
+name: spec-tests
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "specs/**"
+      - ".github/workflows/spec-tests.yml"
+  pull_request:
+    paths:
+      - "specs/**"
+      - ".github/workflows/spec-tests.yml"
+  workflow_dispatch:
+
+# Language law: authored code is .t27 only. The gate runs the canonical
+# compiler, built from the canonical compiler repository at a pinned commit,
+# on a pinned Zig -- the same toolchain pair the specs were verified with
+# locally (t27c 0.5.2 from bootstrap, Zig 0.16.0).
+jobs:
+  t27c:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Zig 0.16.0
+        uses: mlugg/setup-zig@v3
+        with:
+          version: 0.16.0
+
+      - name: L3 ASCII check (specs are ASCII-only)
+        run: |
+          if grep -rP '[^\x00-\x7F]' specs/; then
+            echo "L3 violation: non-ASCII byte in specs/"
+            exit 1
+          fi
+          echo "L3 clean: specs/ is ASCII-only"
+
+      - name: Build t27c (pinned compiler commit)
+        run: |
+          git clone --filter=blob:none --no-checkout \
+            https://github.com/Trinity-S-AI-DNA/t27.git t27-src
+          cd t27-src
+          git sparse-checkout init --cone
+          git sparse-checkout set bootstrap
+          # the credit seal reads docs/T27-CONSTITUTION.md from the same tree
+          git sparse-checkout add docs/T27-CONSTITUTION.md
+          git fetch --depth 1 origin ac6e2574c2df081978662338bf6c3d6a0cc16f7d
+          git checkout -q FETCH_HEAD
+          cargo build --release --bin t27c
+          echo "$PWD/target/release" >> $GITHUB_PATH
+
+      - name: Spec tests (every spec)
+        run: |
+          t27c test-report specs/particle_emitter.t27
+          t27c test-report specs/particle_bake.t27
+          t27c test-report specs/particle_cloud.t27
+          t27c test-report specs/particle_morph.t27
+          t27c test-report specs/particle_kit.t27
+          t27c test-report specs/particle_lifecycle.ecsm.t27

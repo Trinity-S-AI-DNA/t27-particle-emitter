@@ -24,15 +24,33 @@ the law and fixes the practice:
 
 ## Evidence
 
-- **Spec tests**: `t27c test-report specs/*.t27` (the same gate the agents
-  harness runs). Each spec's `test` blocks are the executable contract.
+Measured on this machine (macOS arm64, 2026-12-16), reproducible by the CI
+workflow (`.github/workflows/spec-tests.yml`):
+
+- **Toolchain**: `t27c 0.5.2` built from the canonical compiler repo
+  (`Trinity-S-AI-DNA/t27` bootstrap, pinned `ac6e2574`), Zig `0.16.0`.
+- **Spec tests** (`t27c test-report`, one run per spec):
+
+  | Spec | Tests | Pass | FAIL | Rate |
+  |---|---|---|---|---|
+  | particle_emitter.t27 | 6 | 6 | 0 | 100% |
+  | particle_bake.t27 | 2 | 2 | 0 | 100% |
+  | particle_cloud.t27 | 2 | 2 | 0 | 100% |
+  | particle_morph.t27 | 4 | 4 | 0 | 100% |
+  | particle_kit.t27 | 4 | 4 | 0 | 100% |
+  | particle_lifecycle.ecsm.t27 | 4 | 4 | 0 | 100% |
+  | **total** | **22** | **22** | **0** | **100%** |
+
+- **Negative control** (the gate bites, not vacuous): a scratch copy of
+  `particle_kit.t27` with `K_CLOUD_HOLD_MS` changed 280 -> 999 fails
+  `kit_first_paint` (rate drops to 75%) — asserts are evaluated at runtime.
 - **Golden reference**: `docs/reference/nn-sigmoid-golden-1280-dpr1.png` and
   `20261215-readability-baseline.json` are the measured receipts of the
   reference implementation (scene tokens, sampled pixel counts, sha256) from
   `~/receipt-nn-sigmoid/golden/`. Any port must match these numbers before it
   claims behavior parity.
-- **ASCII law (L3)**: every spec is ASCII-only; `grep -P '[^\x00-\x7F]' specs/`
-  returns nothing.
+- **ASCII law (L3)**: `grep -rP '[^\x00-\x7F]' specs/` returns nothing; CI
+  enforces it.
 
 ## Review checklist (for any change to this repo)
 
