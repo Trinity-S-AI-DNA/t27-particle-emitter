@@ -1,5 +1,4 @@
-# Generated artifacts are produced by t27c from specs/; never committed hand-edited.
-/generated/
+# generated/ is committed: it is t27c output, verified in sync by CI.
 .DS_Store
 *.log
 node_modules/

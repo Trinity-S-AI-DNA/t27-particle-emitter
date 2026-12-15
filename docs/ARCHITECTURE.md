@@ -16,9 +16,12 @@
                               v
 +-------------------------------------------------------------+
 | generated/             EMITTED ARTIFACTS (never hand-edited) |
-|   kit.contract.js      host constants (particle_kit.t27)     |
-|   lifecycle door       decide() from particle_lifecycle.t27  |
-|   trace plan           ecsm-gen-trace                        |
+|   particle_emitter.js  declarations, t27c gen-js             |
+|   particle_bake.js     declarations, t27c gen-js             |
+|   particle_cloud.js    declarations, t27c gen-js             |
+|   particle_morph.js    declarations, t27c gen-js             |
+|   particle_kit.js      host contract, t27c gen-js            |
+|   particle_lifecycle   fixtures + door constants, gen-js    |
 +-------------------------------------------------------------+
                               |  host imports generated artifacts
                               v

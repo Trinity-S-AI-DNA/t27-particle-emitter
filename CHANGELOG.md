@@ -29,9 +29,19 @@ law (a knob change is a minor; an invariant change is a major).
   the lesson website runtime with its verified behavior debts.
 - `docs/reference/` - golden frame and readability receipts of the reference
   implementation (sha256-pinned), copied from `~/receipt-nn-sigmoid/golden/`.
-- `.github/workflows/spec-tests.yml` - CI gate: L3 ASCII check, ECSM trace
-  generation, `t27c test-report` for every spec (same gate pattern as
-  t27-agents-harness).
+- `generated/*.js` - declarations emitted by `t27c gen-js` from every spec
+  (imported by node; CI regenerates and fails on drift).
+- `.github/workflows/spec-tests.yml` - CI gate: pinned t27c build (bootstrap
+  `ac6e2574` + Zig 0.16.0), L3 ASCII check, `t27c test-report` for every spec,
+  and a generated-artifact sync check.
+
+### Verified
+
+Toolchain `t27c 0.5.2` (built from t27 bootstrap `ac6e2574`, Zig 0.16.0): 22/22
+spec tests pass, 0 FAIL; negative control (K_CLOUD_HOLD_MS 280 -> 999) fails
+`kit_first_paint`. The ECSM lifecycle rides as Full/Rejected fixtures because
+t27c 0.5.2 does not parse `machine {}` at module level (measured; tracked as a
+compiler issue).
 
 ### Law note
 
