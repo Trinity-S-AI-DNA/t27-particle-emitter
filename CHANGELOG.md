@@ -35,6 +35,17 @@ law (a knob change is a minor; an invariant change is a major).
   `ac6e2574` + Zig 0.16.0), L3 ASCII check, `t27c test-report` for every spec,
   and a generated-artifact sync check.
 
+- `specs/particle_bake.t27` now pins the engine home-sampling thresholds
+  (init 80/50, live 48/36) and the engine bake long side 2048 -- measured in
+  the reference engine; the init/live inconsistency is kept as measured.
+- `specs/particle_cloud.t27` now pins the galaxy mix (per-mille, sums to 1000),
+  the exponential disk scale/reject (0.34 / 1.12) and the ambient population
+  law (max(700, min(5600, ink*1.20))).
+- `docs/MIGRATION.md` corrected after the engine audit: the served bundle
+  embeds `nn-relu/vendor/particlesGL.js` (2086 lines); `widgets/particles-gl.js`
+  is a stale legacy build loaded by nothing. Reference-engine defects listed
+  with line refs.
+
 ### Verified
 
 Toolchain `t27c 0.5.2` (built from t27 bootstrap `ac6e2574`, Zig 0.16.0): 22/22

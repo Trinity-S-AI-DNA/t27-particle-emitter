@@ -1,0 +1,8 @@
+{"action":"begin_patch","bound_ms":400,"event":"change","guard":"settled","machine":"particle_tuner","state":"idle","target":"patching"}
+{"action":"bake","bound_ms":800,"event":"rebake_ready","guard":"true","machine":"particle_tuner","state":"patching","target":"engaging"}
+{"action":"begin_patch","bound_ms":400,"event":"change","guard":"retries_left","machine":"particle_tuner","state":"failed","target":"patching"}
+{"action":"bake","bound_ms":800,"event":"rebake_ready","guard":"true","machine":"particle_tuner","state":"patching","target":"engaging"}
+{"action":"engage","bound_ms":3000,"event":"settle","guard":"true","machine":"particle_tuner","state":"engaging","target":"live"}
+{"action":"begin_patch","bound_ms":400,"event":"change","guard":"settled","machine":"particle_tuner","state":"live","target":"patching"}
+{"action":"bake","bound_ms":800,"event":"rebake_ready","guard":"true","machine":"particle_tuner","state":"patching","target":"engaging"}
+{"action":"report","bound_ms":400,"event":"exhaust","guard":"true","machine":"particle_tuner","state":"failed","target":"dead"}

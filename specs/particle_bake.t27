@@ -54,6 +54,17 @@ pub const K_SPACING_DIST_E2 : u8 = 115;   ; 1.15
 pub const K_SPACING_FACTOR_E2 : u8 = 52;  ; 0.52
 pub const K_SPACING_SAMPLE_LONG : u16 = 2200;
 pub const K_LIFT_FLOOR_E2 : u8 = 42;      ; opacity lift: 0.42 + 0.58*o
+; Engine home-sampling thresholds (measured in the reference engine,
+; nn-relu/vendor/particlesGL.js, 2026-12-16). The init bake and the live
+; video refresh use DIFFERENT numbers in the reference -- an inconsistency
+; found by audit and kept here AS MEASURED, not silently harmonized.
+pub const K_SAMPLE_BRIGHT_INIT : u8 = 80;  ; luma threshold, init bake
+pub const K_SAMPLE_MAXCH_INIT : u8 = 50;   ; max-channel threshold, init bake
+pub const K_SAMPLE_BRIGHT_LIVE : u8 = 48;  ; luma threshold, live video refresh
+pub const K_SAMPLE_MAXCH_LIVE : u8 = 36;   ; max-channel threshold, live refresh
+; The engine keeps its OWN bake canvas for sampling, separate from the
+; factory bake (which uses K_CANVAS_LONG). Two buffers, two long sides.
+pub const K_ENGINE_BAKE_LONG : u16 = 2048;
 pub const K_GLYPH_LBL_PX : u16 = 58;
 pub const K_GLYPH_SUB_PX : u16 = 32;
 pub const K_GLYPH_SUB_STROKE_E2 : u16 = 14;
@@ -92,4 +103,14 @@ test bake_knobs {
     assert K_SAFE_BOTTOM_TALL > K_SAFE_BOTTOM_DESK;
     assert K_CANVAS_LONG == 1920;
     assert K_SAMPLING == 3;
+}
+
+test bake_sample_thresholds {
+    assert K_SAMPLE_BRIGHT_INIT == 80;
+    assert K_SAMPLE_MAXCH_INIT == 50;
+    assert K_SAMPLE_BRIGHT_LIVE == 48;
+    assert K_SAMPLE_MAXCH_LIVE == 36;
+    assert K_SAMPLE_BRIGHT_LIVE < K_SAMPLE_BRIGHT_INIT;
+    assert K_ENGINE_BAKE_LONG == 2048;
+    assert K_ENGINE_BAKE_LONG > K_CANVAS_LONG;
 }

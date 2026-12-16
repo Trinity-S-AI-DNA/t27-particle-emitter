@@ -28,14 +28,21 @@ export const K_DISK_EXP_SCALE_E2 = 35;
 export const K_ARM_WIDTH_E2 = 8;
 export const K_THICKNESS_E2 = 6;
 export const K_SEED_DEFAULT = 305419896;
+export const K_GALAXY_MIX = [240, 70, 310, 220, 90, 70];
+export const K_DISK_RD_E2 = 34;
+export const K_DISK_REJECT_E2 = 112;
+export const K_AMBIENT_MIN = 700;
+export const K_AMBIENT_MAX = 5600;
+export const K_AMBIENT_FACTOR_E2 = 120;
 export const K_DRIFT_MAX_E3 = 4;
 export const K_MAX_PARTICLES = 240000;
+// t27c gen-js: a TestBlock was not emitted -- it is checked by the compiler, not by the artifact.
 // t27c gen-js: a TestBlock was not emitted -- it is checked by the compiler, not by the artifact.
 // t27c gen-js: a TestBlock was not emitted -- it is checked by the compiler, not by the artifact.
 
 // Declaration order, which the spec's own laws depend on.
 export const __STRUCT_ORDER__ = [];
-export const __DECL_ORDER__ = ["KIND", "ID", "C1_SEEDED_SPAWN", "C2_CLOUD_FIRST", "C3_GATHER_SAME_POOL", "C4_ARMS_GE_2", "C5_BOUNDED_FILL", "C6_REDUCED_MOTION", "C7_PHYSICS_PURE", "K_CLOUD_SHAPE", "K_CLOUD_ARMS", "K_CLOUD_TWIST_E2", "K_CLOUD_FILL_E2", "K_CLOUD_FILL_ASPECT_E2", "K_CLOUD_DRIFT_E5", "K_CLOUD_HOLD_MS", "K_GATHER_MS", "K_DISPLACE_STRENGTH_E2", "K_DISPLACE_RADIUS_E2", "K_VELOCITY_INFLUENCE_E2", "K_RETURN_SPEED_E2", "K_DISK_EXP_SCALE_E2", "K_ARM_WIDTH_E2", "K_THICKNESS_E2", "K_SEED_DEFAULT", "K_DRIFT_MAX_E3", "K_MAX_PARTICLES"];
+export const __DECL_ORDER__ = ["KIND", "ID", "C1_SEEDED_SPAWN", "C2_CLOUD_FIRST", "C3_GATHER_SAME_POOL", "C4_ARMS_GE_2", "C5_BOUNDED_FILL", "C6_REDUCED_MOTION", "C7_PHYSICS_PURE", "K_CLOUD_SHAPE", "K_CLOUD_ARMS", "K_CLOUD_TWIST_E2", "K_CLOUD_FILL_E2", "K_CLOUD_FILL_ASPECT_E2", "K_CLOUD_DRIFT_E5", "K_CLOUD_HOLD_MS", "K_GATHER_MS", "K_DISPLACE_STRENGTH_E2", "K_DISPLACE_RADIUS_E2", "K_VELOCITY_INFLUENCE_E2", "K_RETURN_SPEED_E2", "K_DISK_EXP_SCALE_E2", "K_ARM_WIDTH_E2", "K_THICKNESS_E2", "K_SEED_DEFAULT", "K_GALAXY_MIX", "K_DISK_RD_E2", "K_DISK_REJECT_E2", "K_AMBIENT_MIN", "K_AMBIENT_MAX", "K_AMBIENT_FACTOR_E2", "K_DRIFT_MAX_E3", "K_MAX_PARTICLES"];
 
 // What this spec holds and this backend did not print. Empty is the whole
 // story most of the time; an entry here is a promise the artifact does not

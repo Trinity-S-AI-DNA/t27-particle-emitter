@@ -68,3 +68,37 @@ this repo is hand-written JavaScript.
 ## License
 
 Apache-2.0. `phi^2 + 1/phi^2 = 3 | TRINITY`
+## Live tuner (ECSM)
+
+The browser tuner applies knobs **online** — no page reload — through a real
+state machine, not ad-hoc JS:
+
+- `specs/particle_tuner.ecsm.t27` — the SSOT machine, in the exact
+  `t27-ecsm-core` grammar (`machine/state/on/when/do/within/goto`), 8
+  transitions over 6 states, with `pub const` bounds. Path:
+  `idle -> patching -> engaging -> live`; a breached bound, a failed
+  action, or an unadmissible event **fails closed** into `failed`, retries
+  bounded by `RETRY_MAX`, exhaustion lands in `dead` (terminal).
+- `runtime/tuner-machine.js` — dependency-free browser/node consumer:
+  parses the spec text, runs guards and host actions, measures each action
+  and judges it with the **`decide_line` door** (inclusive bound,
+  fail-closed). Guards and actions are host-injected, so the same runtime
+  serves the browser tuner and the headless evidence run.
+- Wiring in the browser: `begin_patch` patches engine options in place
+  (and the svg text attrs when a bake knob — fontSize/fontFamily — moved),
+  `bake` waits one beat on the factory's own 180 ms re-bake loop (a direct
+  `flush()` call races that loop's `busy` flag and can stall), `engage`
+  re-inits the engine and lets it settle. `fontSize`/`fontFamily` are bake
+  knobs (they live in the bake raster, not in the engine options) — which
+  is why the machine has a bake step at all.
+- `evidence/particle_tuner_ecsm/` — headless run against the real spec and
+  the real runtime: `TRACE.jsonl` / `DECIDED.jsonl` (byte-exact against the
+  frozen `kv_control_ecsm` format: compact JSON, alphabetical keys) and
+  `DECISION.json`. Two deliberate bake breaches (1051 ms > 800 ms bound)
+  redden as `fail` and land in `failed`; the bounded retry recovers to
+  `live`; exhaustion terminates in `dead`.
+
+Browser verdict (this session, demo at :8939): `idle->patching (0 ms) ->
+patching->engaging (609 ms, loop bake) -> engaging->live (1922 ms)`,
+`fontSize 40->90` and `cloud 1.05->2.5` applied with **no reload** and no
+failed step.

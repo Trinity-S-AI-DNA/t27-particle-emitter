@@ -49,6 +49,16 @@ pub const K_DISK_EXP_SCALE_E2 : u16 = 35;    ; exponential disk scale 0.35
 pub const K_ARM_WIDTH_E2 : u16 = 8;          ; arm gaussian 0.08
 pub const K_THICKNESS_E2 : u16 = 6;          ; disk thickness 0.06
 pub const K_SEED_DEFAULT : u32 = 305419896;  ; 0x1234ABCD, stable forever
+; Galaxy mix (measured in the reference engine's scatterCloudPositions,
+; 2026-12-16), per-mille: starfield / bulge / arms / rings / halo / clumps.
+pub const K_GALAXY_MIX : [6]u16 = [240, 70, 310, 220, 90, 70];
+; Exponential disk law: scale and reject radius of the reference spawn.
+pub const K_DISK_RD_E2 : u8 = 34;        ; 0.34
+pub const K_DISK_REJECT_E2 : u8 = 112;   ; reject r > 1.12
+; Ambient haze population (reference): max(700, min(5600, ink*1.20)).
+pub const K_AMBIENT_MIN : u16 = 700;
+pub const K_AMBIENT_MAX : u16 = 5600;
+pub const K_AMBIENT_FACTOR_E2 : u8 = 120;
 pub const K_DRIFT_MAX_E3 : u16 = 4;          ; drift clamp 0.004 world/frame
 pub const K_MAX_PARTICLES : u32 = 240000;
 
@@ -80,4 +90,14 @@ test cloud_knobs {
     assert K_VELOCITY_INFLUENCE_E2 <= 12;
     assert K_MAX_PARTICLES >= 60000;
     assert K_SEED_DEFAULT == 305419896;
+}
+
+test cloud_galaxy_mix {
+    assert K_GALAXY_MIX[0] == 240;
+    assert K_GALAXY_MIX[2] == 310;
+    assert K_GALAXY_MIX[0] + K_GALAXY_MIX[1] + K_GALAXY_MIX[2] + K_GALAXY_MIX[3] + K_GALAXY_MIX[4] + K_GALAXY_MIX[5] == 1000;
+    assert K_DISK_RD_E2 == 34;
+    assert K_DISK_REJECT_E2 == 112;
+    assert K_AMBIENT_MIN == 700 && K_AMBIENT_MAX == 5600;
+    assert K_AMBIENT_FACTOR_E2 == 120;
 }

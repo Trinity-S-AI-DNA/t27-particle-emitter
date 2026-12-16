@@ -36,6 +36,11 @@ export const K_SPACING_DIST_E2 = 115;
 export const K_SPACING_FACTOR_E2 = 52;
 export const K_SPACING_SAMPLE_LONG = 2200;
 export const K_LIFT_FLOOR_E2 = 42;
+export const K_SAMPLE_BRIGHT_INIT = 80;
+export const K_SAMPLE_MAXCH_INIT = 50;
+export const K_SAMPLE_BRIGHT_LIVE = 48;
+export const K_SAMPLE_MAXCH_LIVE = 36;
+export const K_ENGINE_BAKE_LONG = 2048;
 export const K_GLYPH_LBL_PX = 58;
 export const K_GLYPH_SUB_PX = 32;
 export const K_GLYPH_SUB_STROKE_E2 = 14;
@@ -44,10 +49,11 @@ export const K_STROKE_TITLE_FRAC_E3 = 18;
 export const K_STROKE_MIN_E1_SUB = 14;
 // t27c gen-js: a TestBlock was not emitted -- it is checked by the compiler, not by the artifact.
 // t27c gen-js: a TestBlock was not emitted -- it is checked by the compiler, not by the artifact.
+// t27c gen-js: a TestBlock was not emitted -- it is checked by the compiler, not by the artifact.
 
 // Declaration order, which the spec's own laws depend on.
 export const __STRUCT_ORDER__ = [];
-export const __DECL_ORDER__ = ["KIND", "ID", "B1_BAKE_OWN_VIEWBOX", "B2_INK_FORCED", "B3_NO_CSS_POSE", "B4_EXPLICIT_SIZE", "B5_LUMA_CRUSH", "B6_SKIP_IDENTICAL", "B7_SAFE_FRAME", "B8_SEPARATION", "K_LUMA_CRUSH", "K_INK_R", "K_INK_G", "K_INK_B", "K_PAD_X_E2", "K_PAD_TOP_MIN_E2", "K_PAD_TOP_MAX_E2", "K_PAD_BOTTOM_MIN_E2", "K_PAD_BOTTOM_MAX_E2", "K_SAFE_TOP_DESK", "K_SAFE_BOTTOM_DESK", "K_SAFE_TOP_TALL", "K_SAFE_BOTTOM_TALL", "K_TALL_BOARD_MIN", "K_DEFAULT_VB_W", "K_DEFAULT_VB_H", "K_CANVAS_LONG", "K_SAMPLING", "K_SPACING_FOV_DEG", "K_SPACING_DIST_E2", "K_SPACING_FACTOR_E2", "K_SPACING_SAMPLE_LONG", "K_LIFT_FLOOR_E2", "K_GLYPH_LBL_PX", "K_GLYPH_SUB_PX", "K_GLYPH_SUB_STROKE_E2", "K_STROKE_MIN_E1", "K_STROKE_TITLE_FRAC_E3", "K_STROKE_MIN_E1_SUB"];
+export const __DECL_ORDER__ = ["KIND", "ID", "B1_BAKE_OWN_VIEWBOX", "B2_INK_FORCED", "B3_NO_CSS_POSE", "B4_EXPLICIT_SIZE", "B5_LUMA_CRUSH", "B6_SKIP_IDENTICAL", "B7_SAFE_FRAME", "B8_SEPARATION", "K_LUMA_CRUSH", "K_INK_R", "K_INK_G", "K_INK_B", "K_PAD_X_E2", "K_PAD_TOP_MIN_E2", "K_PAD_TOP_MAX_E2", "K_PAD_BOTTOM_MIN_E2", "K_PAD_BOTTOM_MAX_E2", "K_SAFE_TOP_DESK", "K_SAFE_BOTTOM_DESK", "K_SAFE_TOP_TALL", "K_SAFE_BOTTOM_TALL", "K_TALL_BOARD_MIN", "K_DEFAULT_VB_W", "K_DEFAULT_VB_H", "K_CANVAS_LONG", "K_SAMPLING", "K_SPACING_FOV_DEG", "K_SPACING_DIST_E2", "K_SPACING_FACTOR_E2", "K_SPACING_SAMPLE_LONG", "K_LIFT_FLOOR_E2", "K_SAMPLE_BRIGHT_INIT", "K_SAMPLE_MAXCH_INIT", "K_SAMPLE_BRIGHT_LIVE", "K_SAMPLE_MAXCH_LIVE", "K_ENGINE_BAKE_LONG", "K_GLYPH_LBL_PX", "K_GLYPH_SUB_PX", "K_GLYPH_SUB_STROKE_E2", "K_STROKE_MIN_E1", "K_STROKE_TITLE_FRAC_E3", "K_STROKE_MIN_E1_SUB"];
 
 // What this spec holds and this backend did not print. Empty is the whole
 // story most of the time; an entry here is a promise the artifact does not

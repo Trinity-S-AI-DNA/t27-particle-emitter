@@ -1,0 +1,8 @@
+{
+  "machine": "particle_tuner",
+  "initial": "idle",
+  "final": "dead",
+  "steps": 8,
+  "passed": 6,
+  "failed": 2
+}

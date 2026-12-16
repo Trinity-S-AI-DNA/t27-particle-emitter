@@ -1,0 +1,43 @@
+// SPDX-License-Identifier: Apache-2.0
+// particle_tuner -- ECSM for the live dust tuner (browser consumer).
+// Grammar per t27-ecsm-core (machine/state/on/when/do/within/goto); the door
+// is decide_line: the inclusive bound holds, and a breach fails closed.
+//
+// States: idle -> patching -> engaging -> live. Any step past its bound, or a
+// failed bake/engage, lands in `failed`; bounded retries return to patching,
+// exhaustion lands in `dead` (terminal). Nothing outside this machine may
+// apply a knob: every change enters through the `change` event in `live`.
+
+module particle_tuner;
+
+    pub const SETTLE_MS: usize = 350;    // knob debounce: knobs settled
+    pub const APPLY_MS: usize = 400;     // begin_patch action bound
+    pub const BAKE_MS: usize = 800;      // bake action bound
+    pub const ENGAGE_MS: usize = 3000;   // engage action bound (re-init + settle)
+    pub const RETRY_MAX: usize = 3;      // bounded retries per tune
+
+    machine particle_tuner {
+        initial idle;
+        state idle {
+            on change when settled do begin_patch within APPLY_MS goto patching;
+        }
+        state patching {
+            on rebake_ready do bake within BAKE_MS goto engaging;
+            on bake_fail when retries_left do begin_patch within APPLY_MS goto patching;
+        }
+        state engaging {
+            on settle do engage within ENGAGE_MS goto live;
+            on timeout when retries_left do begin_patch within APPLY_MS goto patching;
+        }
+        state live {
+            on change when settled do begin_patch within APPLY_MS goto patching;
+        }
+        state failed {
+            on change when retries_left do begin_patch within APPLY_MS goto patching;
+            on exhaust do report within APPLY_MS goto dead;
+            terminal;
+        }
+        state dead {
+            terminal;
+        }
+    }
