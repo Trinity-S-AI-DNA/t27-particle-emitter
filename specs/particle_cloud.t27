@@ -101,3 +101,13 @@ test cloud_galaxy_mix {
     assert K_AMBIENT_MIN == 700 && K_AMBIENT_MAX == 5600;
     assert K_AMBIENT_FACTOR_E2 == 120;
 }
+; ---- WASM law API (t27c gen-wasm) --------------------------------------------
+pub fn k_cloud_twist_e2() -> u32 { return K_CLOUD_TWIST_E2; }
+pub fn k_cloud_arms() -> u32 { return K_CLOUD_ARMS; }
+pub fn k_cloud_fill_e2() -> u32 { return K_CLOUD_FILL_E2; }
+pub fn k_cloud_drift_e5() -> u32 { return K_CLOUD_DRIFT_E5; }
+pub fn clamp_e2(v: u32, lo: u32, hi: u32) -> u32 {
+    if (v < lo) { return lo; }
+    if (v > hi) { return hi; }
+    return v;
+}

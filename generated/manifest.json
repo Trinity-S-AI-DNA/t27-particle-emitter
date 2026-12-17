@@ -1,0 +1,77 @@
+{
+  "particle_bake": {
+    "wasm": "generated/particle_bake.wasm",
+    "bytes": 994,
+    "exports": [
+      "k_luma_crush",
+      "k_ink_r",
+      "k_ink_g",
+      "k_ink_b",
+      "k_pad_x_e2",
+      "k_safe_top_desk",
+      "k_safe_bottom_desk",
+      "k_safe_top_tall",
+      "k_safe_bottom_tall",
+      "k_tall_board_min",
+      "k_default_vb_w",
+      "k_default_vb_h",
+      "k_canvas_long",
+      "k_sampling",
+      "k_glyph_lbl_px",
+      "k_glyph_sub_px",
+      "k_glyph_sub_stroke_e2",
+      "crush",
+      "luma",
+      "pad_top_px",
+      "pad_bottom_px",
+      "clamp_e2",
+      "min2",
+      "spacing_factor"
+    ]
+  },
+  "particle_cloud": {
+    "wasm": "generated/particle_cloud.wasm",
+    "bytes": 364,
+    "exports": [
+      "k_cloud_twist_e2",
+      "k_cloud_arms",
+      "k_cloud_fill_e2",
+      "clamp_e2"
+    ]
+  },
+  "particle_morph": {
+    "wasm": "generated/particle_morph.wasm",
+    "bytes": 333,
+    "exports": [
+      "smootherstep",
+      "lerp"
+    ]
+  },
+  "particle_emitter": {
+    "wasm": "generated/particle_emitter.wasm",
+    "bytes": 563,
+    "exports": [
+      "k_displace_strength_e2",
+      "k_displace_radius_e2",
+      "k_return_speed_e2",
+      "k_max_particles",
+      "clamp_e2"
+    ]
+  },
+  "particle_kit": {
+    "wasm": "generated/particle_kit.wasm",
+    "bytes": 430,
+    "exports": [
+      "k_cloud_hold_ms",
+      "k_gather_ms",
+      "k_particle_size_e4",
+      "k_sampling",
+      "k_velocity_influence_e2",
+      "k_canvas_long",
+      "k_max_particles",
+      "k_flush_idle_ms",
+      "size_world",
+      "influence_world"
+    ]
+  }
+}

@@ -186,3 +186,8 @@ test morph_knobs {
     assert MORPH_COALESCE_MS <= 64;
     assert NOISE_AMP_E3 >= 4 && NOISE_AMP_E3 <= 40;
 }
+; ---- WASM law API (t27c gen-wasm) --------------------------------------------
+pub fn smootherstep(t: f64) -> f64 { return (t * t * t) * ((t * ((t * 6.0) - 15.0)) + 10.0); }
+pub fn lerp(a: f64, b: f64, t: f64) -> f64 { return a + ((b - a) * t); }
+pub fn k_gather_ms() -> u32 { return K_GATHER_MS; }
+pub fn k_morph_home_snap() -> u32 { return K_MORPH_HOME_SNAP; }

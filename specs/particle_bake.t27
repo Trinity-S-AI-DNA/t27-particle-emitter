@@ -114,3 +114,52 @@ test bake_sample_thresholds {
     assert K_ENGINE_BAKE_LONG == 2048;
     assert K_ENGINE_BAKE_LONG > K_CANVAS_LONG;
 }
+; ---- WASM law API (t27c gen-wasm) --------------------------------------------
+; Hosts read the knobs through these accessors and run the law through these
+; fns; nothing in this module may be restated in JS.
+
+pub fn k_luma_crush() -> u32 { return K_LUMA_CRUSH; }
+pub fn k_ink_r() -> u32 { return K_INK_R; }
+pub fn k_ink_g() -> u32 { return K_INK_G; }
+pub fn k_ink_b() -> u32 { return K_INK_B; }
+pub fn k_pad_x_e2() -> u32 { return K_PAD_X_E2; }
+pub fn k_safe_top_desk() -> u32 { return K_SAFE_TOP_DESK; }
+pub fn k_safe_bottom_desk() -> u32 { return K_SAFE_BOTTOM_DESK; }
+pub fn k_safe_top_tall() -> u32 { return K_SAFE_TOP_TALL; }
+pub fn k_safe_bottom_tall() -> u32 { return K_SAFE_BOTTOM_TALL; }
+pub fn k_tall_board_min() -> u32 { return K_TALL_BOARD_MIN; }
+pub fn k_default_vb_w() -> u32 { return K_DEFAULT_VB_W; }
+pub fn k_default_vb_h() -> u32 { return K_DEFAULT_VB_H; }
+pub fn k_canvas_long() -> u32 { return K_CANVAS_LONG; }
+pub fn k_sampling() -> u32 { return K_SAMPLING; }
+pub fn k_glyph_lbl_px() -> u32 { return K_GLYPH_LBL_PX; }
+pub fn k_glyph_sub_px() -> u32 { return K_GLYPH_SUB_PX; }
+pub fn k_glyph_sub_stroke_e2() -> u32 { return K_GLYPH_SUB_STROKE_E2; }
+pub fn crush(luma: u32) -> bool { return luma > K_LUMA_CRUSH; }
+pub fn luma(r: f64, g: f64, b: f64) -> f64 { return (r * 0.299) + (g * 0.587) + (b * 0.114); }
+pub fn pad_top_px(board_h: u32) -> u32 {
+    if (board_h >= K_TALL_BOARD_MIN) { return K_SAFE_TOP_TALL; }
+    return K_SAFE_TOP_DESK;
+}
+pub fn pad_bottom_px(board_h: u32) -> u32 {
+    if (board_h >= K_TALL_BOARD_MIN) { return K_SAFE_BOTTOM_TALL; }
+    return K_SAFE_BOTTOM_DESK;
+}
+pub fn clamp_e2(v: u32, lo: u32, hi: u32) -> u32 {
+    if (v < lo) { return lo; }
+    if (v > hi) { return hi; }
+    return v;
+}
+pub fn min2(a: f64, b: f64) -> f64 {
+    if (b < a) { return b; }
+    return a;
+}
+pub fn spacing_factor(e2: f64) -> f64 { return e2 / 100.0; }
+pub fn spacing_step(vis_w: f64, vis_h: f64, sample_w: f64, sample_h: f64, e2: f64) -> f64 {
+    let a: f64 = vis_w / sample_w;
+    let b: f64 = vis_h / sample_h;
+    if (b < a) {
+        return (b * (e2 / 100.0));
+    }
+    return (a * (e2 / 100.0));
+}

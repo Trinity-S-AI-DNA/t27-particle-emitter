@@ -87,3 +87,18 @@ test kit_hygiene {
     assert K_DESTROY_RELEASES == 1;
     assert API_DESTROY == "destroy";
 }
+; ---- WASM law API (t27c gen-wasm) --------------------------------------------
+; The numbers above stay the SSOT; these accessors are the ONLY way a host
+; may read them. gen-wasm lowers them into generated/particle_kit.wasm; a
+; host that hand-writes a knob beside this module is a defect.
+
+pub fn k_cloud_hold_ms() -> u32 { return K_CLOUD_HOLD_MS; }
+pub fn k_gather_ms() -> u32 { return K_GATHER_MS; }
+pub fn k_particle_size_e4() -> u32 { return K_PARTICLE_SIZE_E4; }
+pub fn k_sampling() -> u32 { return K_SAMPLING; }
+pub fn k_velocity_influence_e2() -> u32 { return K_VELOCITY_INFLUENCE_E2; }
+pub fn k_canvas_long() -> u32 { return K_CANVAS_LONG; }
+pub fn k_max_particles() -> u32 { return K_MAX_PARTICLES; }
+pub fn k_flush_idle_ms() -> u32 { return K_FLUSH_IDLE_MS; }
+pub fn size_world(e4: f64) -> f64 { return e4 / 10000.0; }
+pub fn influence_world(e2: f64) -> f64 { return e2 / 100.0; }

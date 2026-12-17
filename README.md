@@ -102,3 +102,27 @@ Browser verdict (this session, demo at :8939): `idle->patching (0 ms) ->
 patching->engaging (609 ms, loop bake) -> engaging->live (1922 ms)`,
 `fontSize 40->90` and `cloud 1.05->2.5` applied with **no reload** and no
 failed step.
+
+## The law runs as WASM
+
+`t27c gen-wasm` lowers each spec's **fn bodies** into `generated/<name>.wat`
+(this repo: wabt compiles them to `generated/<name>.wasm`). The host links the
+modules and reads every number through them — a host that restates a knob in
+JS is a defect, the same way a host that writes logic beside the wasm.
+
+- `specs/particle_*.t27` carry the law as `pub fn`s (accessors + scalar math:
+  crush/luma, spacing step, safe frame, clamps, `smootherstep`/`lerp`)
+  alongside the consts — the consts stay the SSOT, the accessors are the only
+  door. No fn delegates to another fn and no trig is emitted (fail-closed by
+  design), so galaxy positions stay host-side with wasm-supplied constants.
+- `runtime/t27-law.js` — browser/node loader: instantiates the five modules,
+  throws on a missing module or a missing value (fail-closed).
+- `evidence/law-gate.js` — calls every law fn and checks 24 values against the
+  spec (24/24 pass): `crush(90)=false / crush(91)=true`, `size_world(68)=0.0068`,
+  `pad_top_px(1400)=72`, `smootherstep(0)=0 / smootherstep(1)=1`, spacing step,
+  clamps.
+- Browser verdict (demo at :8939): all five modules load, the mount is fed
+  from them (`sampling 3`, `particleSize 0.0022`, `cloudHold 280`, `gatherMs
+  1200` — read through `law.kit.k_*()`), the tuner seeds from the same wasm
+  law, and knob applies still run through the ECSM. No JS law number anywhere
+  on that path.

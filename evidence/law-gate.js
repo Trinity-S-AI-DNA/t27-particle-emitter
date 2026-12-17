@@ -1,0 +1,62 @@
+// SPDX-License-Identifier: Apache-2.0
+// law-gate.js -- every law fn in generated/ is called and checked here.
+// The specs are the SSOT; this gate proves the wasm modules carry them.
+"use strict";
+const fs = require("fs");
+const path = require("path");
+
+const SPECS = ["particle_bake", "particle_cloud", "particle_morph", "particle_emitter", "particle_kit"];
+const law = {};
+
+(async () => {
+  for (const s of SPECS) {
+    const { instance } = await WebAssembly.instantiate(fs.readFileSync(path.join(__dirname, "..", "generated", s + ".wasm")));
+    const ex = {};
+    for (const k of Object.keys(instance.exports)) {
+      if (k === "__NOT_EMITTED_COUNT") continue;
+      ex[k] = typeof instance.exports[k] === "function" ? instance.exports[k] : instance.exports[k].value;
+    }
+    law[s] = ex;
+  }
+  const kit = law.particle_kit, bake = law.particle_bake, cloud = law.particle_cloud, morph = law.particle_morph, em = law.particle_emitter;
+
+  let checks = 0, bad = 0;
+  const eq = (name, got, want) => {
+    checks++;
+    const ok = Math.abs(Number(got) - Number(want)) < 1e-12 || got === want;
+    if (!ok) { bad++; console.log("MISMATCH " + name + ": got " + got + " want " + want); }
+  };
+  // kit: contract values as law
+  eq("kit.k_sampling", kit.k_sampling(), 3);
+  eq("kit.k_particle_size_e4", kit.k_particle_size_e4(), 22);
+  eq("kit.size_world(68)", kit.size_world(68), 0.0068);
+  eq("kit.k_cloud_hold_ms", kit.k_cloud_hold_ms(), 280);
+  eq("kit.k_gather_ms", kit.k_gather_ms(), 1200);
+  eq("kit.influence_world(8)", kit.influence_world(8), 0.08);
+  // bake: crush, ink, spacing, safe frame
+  eq("bake.k_luma_crush", bake.k_luma_crush(), 90);
+  eq("bake.crush(90)", bake.crush(90), false);
+  eq("bake.crush(91)", bake.crush(91), true);
+  eq("bake.luma(236,242,248)", Math.round(bake.luma(236, 242, 248)), 241);
+  eq("bake.k_sampling", bake.k_sampling(), 3);
+  eq("bake.k_canvas_long", bake.k_canvas_long(), 1920);
+  eq("bake.pad_top_px(720)", bake.pad_top_px(720), 56);
+  eq("bake.pad_top_px(1400)", bake.pad_top_px(1400), 72);
+  eq("bake.pad_bottom_px(720)", bake.pad_bottom_px(720), 112);
+  eq("bake.pad_bottom_px(1400)", bake.pad_bottom_px(1400), 200);
+  eq("bake.clamp_e2(1,2,8)", bake.clamp_e2(1, 2, 8), 2);
+  eq("bake.clamp_e2(9,2,8)", bake.clamp_e2(9, 2, 8), 8);
+  // spacing_step: 756x413 viewport, sample 2200x1201, factor 22e-2 (law value)
+  const step = bake.spacing_step(3.234, 1.769, 2200, 1201, 22);
+  eq("bake.spacing_step", Math.round(step * 1e6), Math.round((Math.min(3.234 / 2200, 1.769 / 1201) * 0.22) * 1e6));
+  // cloud / morph / emitter: clamp + easing law
+  eq("cloud.clamp_e2(12,4,8)", cloud.clamp_e2(12, 4, 8), 8);
+  eq("morph.smootherstep(0)", morph.smootherstep(0), 0);
+  eq("morph.smootherstep(1)", morph.smootherstep(1), 1);
+  eq("morph.lerp(1,3,0.5)", morph.lerp(1, 3, 0.5), 2);
+  eq("emitter.clamp_e2(390,0,50)", em.clamp_e2(390, 0, 50), 50);
+  console.log("law-gate: " + (checks - bad) + "/" + checks + " checks pass" + (bad ? " -- " + bad + " MISMATCH" : ""));
+  const fnCount = SPECS.reduce((n, s) => n + Object.keys(law[s]).length, 0);
+  console.log("law surface: " + fnCount + " fns across " + SPECS.length + " wasm modules");
+  if (bad) process.exit(1);
+})().catch((e) => { console.log("ERR", e.message); process.exit(1); });

@@ -197,3 +197,13 @@ test emitter_cases {
     assert CASES[7] == "reduced_motion";
     assert CASES[9] == "target_hidden";
 }
+; ---- WASM law API (t27c gen-wasm) --------------------------------------------
+pub fn k_displace_strength_e2() -> u32 { return K_DISPLACE_STRENGTH_E2; }
+pub fn k_displace_radius_e2() -> u32 { return K_DISPLACE_RADIUS_E2; }
+pub fn k_return_speed_e2() -> u32 { return K_RETURN_SPEED_E2; }
+pub fn k_max_particles() -> u32 { return K_MAX_PARTICLES; }
+pub fn clamp_e2(v: u32, lo: u32, hi: u32) -> u32 {
+    if (v < lo) { return lo; }
+    if (v > hi) { return hi; }
+    return v;
+}
