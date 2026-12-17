@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Particle Factory - stardust control (real T27 dust factory)</title>
+<style>
+  html,body{margin:0;background:#000;color:#e8eef6;font:500 15px/1.4 Inter,system-ui,sans-serif;height:100%;overflow:hidden}
+  #hud{position:fixed;left:0;right:0;top:0;z-index:99;display:flex;gap:8px;justify-content:center;padding:10px;flex-wrap:wrap}
+  #hud button{appearance:none;border:1px solid rgba(232,238,246,.35);background:rgba(0,0,0,.55);color:#e8eef6;
+    border-radius:999px;min-height:36px;padding:0 16px;font:600 13px/1 Inter,system-ui,sans-serif;cursor:pointer}
+  #hud button:hover{color:#fff;border-color:#e8eef6}
+  #root{position:fixed;inset:0;display:grid;place-items:center}
+  #plate{width:min(880px,86vw);height:auto}
+  #state{position:fixed;left:0;right:0;bottom:8px;z-index:99;text-align:center;color:rgba(213,222,234,.65);font-size:12px}
+  /* A real @font-face: document.fonts.ready never settles on a page with an
+     empty font set (Chrome quirk; the factory gates startPlates on it). */
+  @font-face{font-family:Outfit;src:url(outfit.woff2) format('woff2');font-weight:400 800;font-display:swap}
+  @font-face{font-family:JBM;src:url(jb-cyr.woff2) format('woff2');font-display:swap}
+  body,#plate text{font-family:Outfit,JBM,system-ui,sans-serif}
+</style>
+</head>
+<body>
+<div id="hud">
+  <button data-idea="text">assemble: TEXT</button>
+  <button data-idea="face">assemble: FACE (svg)</button>
+  <button data-idea="cloud">disassemble: galaxy cloud</button>
+</div>
+<div id="root">
+  <svg id="plate" class="dk-svg" viewBox="0 0 1600 612" xmlns="http://www.w3.org/2000/svg">
+    <text x="800" y="300" text-anchor="middle" font-family="Outfit, system-ui, sans-serif"
+          font-size="150" font-weight="800" fill="#f8fafc" letter-spacing="0.03em">&#1071;&#8202; ANY IDEA</text>
+    <text x="800" y="400" text-anchor="middle" font-family="Outfit, system-ui, sans-serif"
+          font-size="64" font-weight="700" fill="#e2e8f0">T27 particle factory &#183; stardust control</text>
+  </svg>
+</div>
+<div id="state">mount: factory assembling...</div>
+<div id="tuner">
+  <div id="tuner-t">t27 dust tuner <span id="tuner-state"></span></div>
+  <div id="tuner-rows"></div>
+  <div id="tuner-json"></div>
+</div>
+<style>
+  #tuner{position:fixed;left:8px;top:8px;z-index:99;width:238px;max-height:calc(100% - 16px);overflow:auto;
+    background:rgba(0,0,0,.72);border:1px solid rgba(232,238,246,.22);border-radius:10px;padding:8px 10px;
+    font:500 10px/1.5 ui-monospace,SFMono-Regular,monospace;color:rgba(232,238,246,.85)}
+  #tuner-t{color:#fff;font-weight:700;letter-spacing:.06em;margin-bottom:4px}
+  #tuner-rows{display:grid;gap:2px}
+  .trow{display:grid;grid-template-columns:64px 1fr 46px;align-items:center;gap:6px}
+  .trow label{color:rgba(213,222,234,.7);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .trow output{color:#e8eef6;text-align:right}
+  .trow input[type=range]{width:100%;height:14px;accent-color:#e8eef6}
+  .trow select{width:100%;background:#111;color:#e8eef6;border:1px solid rgba(232,238,246,.25);border-radius:6px}
+  #tuner-json{margin-top:6px;color:rgba(213,222,234,.55);word-break:break-all;font-size:9px}
+</style>
+<script>
+function bootTuner() {
+  if (!window.T27DustFactory || !window.__plateFx || !window.__law) return setTimeout(bootTuner, 300)
+const TUNE = [
+  ['particleSize', 0.0005, 0.010, 0.0001],
+  ['sampling', 1, 4, 1],
+  ['cloudHold', 0, 3000, 10],
+  ['gatherMs', 0, 3000, 20],
+  ['cloud', 0, 3, 0.05],
+  ['cloudFill', 0.5, 2.5, 0.02],
+  ['cloudDrift', 0, 0.003, 0.00002],
+  ['cloudTwist', 1, 5, 0.02],
+  ['cloudArms', 2, 7, 1],
+  ['returnSpeed', 0, 1, 0.01],
+  ['velocityInfluence', 0, 0.5, 0.01],
+  ['displaceStrength', 0, 0.6, 0.01],
+  ['displaceRadius', 0, 0.2, 0.005],
+  ['fontSize', 24, 96, 1]
+]
+const rows = document.getElementById('tuner-rows')
+const jsonOut = document.getElementById('tuner-json')
+const state = {}
+function urlVal(k) { const v = new URLSearchParams(location.search).get(k); return v === null ? undefined : (isNaN(Number(v)) ? v : Number(v)) }
+function themePlate() {
+  const F = window.T27DustFactory
+  const th = (F && F.getTheme && (F.getTheme('tuned') || F.getTheme('nn-relu'))) || {}
+  const plate = Object.assign({}, th.plateParticle || {})
+  // the wasm law is the first source of its knobs (fail-closed: no JS numbers)
+  const L = window.__law
+  if (L && L.kit) {
+    plate.particleSize = L.kit.size_world(L.kit.k_particle_size_e4())
+    plate.sampling = L.kit.k_sampling()
+    plate.cloudHold = L.kit.k_cloud_hold_ms()
+    plate.gatherMs = L.kit.k_gather_ms()
+    plate.velocityInfluence = L.kit.influence_world(L.kit.k_velocity_influence_e2())
+  }
+  for (const k in state) if (urlVal(k) !== undefined) plate[k] = urlVal(k)
+  return plate
+}
+function showJson() { showJsonWithState() }
+function fmt(v, st) { return Number(v).toFixed(st < 0.001 ? 5 : st < 1 ? 3 : 0) }
+for (const [k, lo, hi, st] of TUNE) {
+  const row = document.createElement('div'); row.className = 'trow'
+  const lab = document.createElement('label'); lab.textContent = k
+  const inp = document.createElement('input'); inp.type = 'range'; inp.min = lo; inp.max = hi; inp.step = st
+  const out = document.createElement('output')
+  const cur = themePlate()[k]
+  const v0 = cur === undefined ? (lo + hi) / 2 : cur
+  state[k] = Number(v0)
+  inp.value = v0; out.textContent = fmt(v0, st)
+  inp.addEventListener('input', () => {
+    state[k] = Number(inp.value)
+    out.textContent = fmt(inp.value, st)
+    showJson()
+  })
+  row.append(lab, inp, out); rows.append(row)
+}
+// font row (owner: different font, letters were smearing)
+const frow = document.createElement('div'); frow.className = 'trow'
+const flab = document.createElement('label'); flab.textContent = 'font'
+const fsel = document.createElement('select')
+for (const [name, css] of [['Outfit', 'Outfit, system-ui, sans-serif'], ['JBM', 'JBM, ui-monospace, monospace'], ['Inter', 'Inter, system-ui, sans-serif']]) {
+  const o = document.createElement('option'); o.value = css; o.textContent = name; fsel.append(o)
+}
+state.fontFamily = themePlate().fontFamily || fsel.value
+fsel.value = state.fontFamily.includes('Outfit') ? fsel.value : (state.fontFamily.includes('JBM') ? fsel.options[1].value : fsel.options[2].value)
+fsel.addEventListener('change', () => { state.fontFamily = fsel.value; showJson() })
+frow.append(flab, fsel); rows.append(frow)
+// ---- online apply through the ECSM machine (specs/particle_tuner.ecsm.t27) ----
+fetch('./specs/particle_tuner.ecsm.t27').then((r) => r.text()).then((txt) => {
+  const M = EcsmTunerMachine.parseMachine(txt)
+  const runner = EcsmTunerMachine.createRunner(M, {
+    guards: {
+      settled: (c, r) => performance.now() - lastInputAt >= M.consts.SETTLE_MS,
+      retries_left: (c, r) => r.retries < M.consts.RETRY_MAX,
+    },
+    actions: {
+      begin_patch: () => {
+        const fx = window.__plateFx
+        if (!fx || !fx.updateOptions) throw new Error('no engine')
+        if (state.fontSize !== lastBake.fontSize || state.fontFamily !== lastBake.fontFamily) patchSvgTexts()
+        for (const k in state) fx.options[k] = state[k]
+      },
+      bake: async () => {
+        // bake only re-renders for the bake knobs (font); the engine knobs are
+        // already live in fx.options. The factory's own 180ms bake loop
+        // re-renders the patched svg by itself -- a direct flush() call races
+        // that loop's busy flag and can stall, so the step waits on the loop.
+        const fontChanged = state.fontSize !== lastBake.fontSize || state.fontFamily !== lastBake.fontFamily
+        if (!fontChanged) return
+        await new Promise((r2) => setTimeout(r2, 600))
+        lastBake = { fontSize: state.fontSize, fontFamily: state.fontFamily }
+      },
+      engage: async () => {
+        const fx = window.__plateFx
+        // the engine's own re-init does not write the factory phase log, so
+        // settle is timed from its own knobs: cloud hold + gather + margin.
+        const wait = Math.min(2800, Number(fx.options.cloudHold || 0) + Number(fx.options.gatherMs || 1200) + 400)
+        fx.updateOptions({ target: fx.options.target })   // re-init reads the patched options
+        await new Promise((r2) => setTimeout(r2, wait))
+      },
+      report: () => {
+        document.getElementById('state').textContent = 'tuner: apply failed (dead) -- reload the page'
+      },
+    },
+  })
+  window.__tunerRunner = runner
+  async function applyChange() {
+    const r = runner
+    if (!(r.state === 'idle' || r.state === 'live' || r.state === 'failed')) return
+    const first = await r.emit('change', {})
+    if (!first && r.state === 'failed') { await r.emit('exhaust', {}); return }
+    if (r.state === 'patching') {
+      await r.emit('rebake_ready', {})
+      if (r.state === 'engaging') await r.emit('settle', {})
+    }
+    if (r.state === 'failed') setTimeout(applyChange, 600)   // bounded retries inside the machine
+    showJson()
+  }
+  rows.addEventListener('input', () => { lastInputAt = performance.now(); clearTimeout(deb); deb = setTimeout(applyChange, M.consts.SETTLE_MS) })
+  rows.addEventListener('change', () => { lastInputAt = performance.now(); clearTimeout(deb); deb = setTimeout(applyChange, M.consts.SETTLE_MS) })
+  window.__applyChange = applyChange
+  setInterval(showJsonWithState, 300)   // keep the machine badge live during applies
+  // ---- MCP bridge client: remote control of the very same knobs -----------------
+  // reconnects until the MCP bridge is up, so page load order never matters
+  const bridgeConnect = () => {
+    let ws = null
+    try { ws = new WebSocket('ws://127.0.0.1:8940') } catch (e) { return setTimeout(bridgeConnect, 2000) }
+    ws.onopen = () => { }
+    ws.onclose = () => setTimeout(bridgeConnect, 2000)
+    ws.onerror = () => { }
+    ws.onmessage = (ev) => {
+      let m = {}
+      try { m = JSON.parse(ev.data) } catch { return }
+      if (m.op === 'get') {
+        ws.send(JSON.stringify({ id: m.id, ok: true, machine: window.__tunerRunner && window.__tunerRunner.state, knobs: state }))
+        return
+      }
+      if (m.op === 'set' && m.values) {
+        for (const k in m.values) {
+          state[k] = m.values[k]
+          const row = [...document.querySelectorAll('.trow')].find(x => x.querySelector('label').textContent === (k === 'fontFamily' ? 'font' : k))
+          if (!row) continue
+          const inp = row.querySelector('input')
+          if (inp) { inp.value = m.values[k]; inp.dispatchEvent(new Event('input', { bubbles: true })) }
+          const sel = row.querySelector('select')
+          if (sel) { sel.value = m.values[k]; sel.dispatchEvent(new Event('change', { bubbles: true })) }
+        }
+        lastInputAt = performance.now()
+        clearTimeout(deb); deb = setTimeout(applyChange, M.consts.SETTLE_MS)
+        const wait = setInterval(() => {
+          const ms = window.__tunerRunner && window.__tunerRunner.state
+          if (ms === 'live' || ms === 'failed' || ms === 'dead') {
+            clearInterval(wait)
+            if (ws.readyState === 1) ws.send(JSON.stringify({ id: m.id, ok: true, machine: ms, knobs: state }))
+          }
+        }, 200)
+      }
+    }
+  }
+  bridgeConnect()
+  setInterval(showJsonWithState, 300)   // keep the machine badge live during applies
+})
+// knob values -> live svg text attrs (bake-only knobs: fontSize/fontFamily)
+function patchSvgTexts() {
+  const svg = document.querySelector('svg.dk-svg')
+  if (!svg) return
+  for (const t of svg.querySelectorAll('text')) {
+    const fs = Number(t.getAttribute('font-size') || 0)
+    if (state.fontFamily) t.setAttribute('font-family', state.fontFamily)
+    if (fs === 150) t.setAttribute('font-size', String(state.fontSize))
+    else if (fs) t.setAttribute('font-size', String(Math.max(10, Math.round((state.fontSize * fs) / 150))))
+  }
+}
+let lastInputAt = performance.now()
+let deb = null
+let lastBake = { fontSize: state.fontSize, fontFamily: state.fontFamily }
+function showJsonWithState() {
+  const s = {}
+  for (const k in state) s[k] = state[k]
+  const stEl = document.getElementById('tuner-state')
+  if (window.__tunerRunner) {
+    s['@state'] = window.__tunerRunner.state; s['@retries'] = window.__tunerRunner.retries
+    if (stEl) stEl.textContent = '[' + window.__tunerRunner.state + (window.__law ? ' law:wasm' : '') + ']'
+  } else if (stEl) {
+    stEl.textContent = '[no machine - hard reload Cmd+Shift+R]'
+  }
+  jsonOut.textContent = JSON.stringify(s)
+}
+// self-diagnose: if the runtime/spec never arrive, say so in the panel
+setTimeout(() => {
+  if (!window.__tunerRunner) {
+    const el = document.getElementById('tuner-state')
+    if (el) el.textContent = '[runtime missing - hard reload Cmd+Shift+R]'
+  }
+}, 6000)
+}
+bootTuner()
+</script>
+
+<div id="build" style="position:fixed;right:8px;bottom:8px;z-index:99;font:500 11px/1.4 ui-monospace,monospace;color:rgba(213,222,234,.5)">build: ...</div>
+<script>
+(async () => {
+  try {
+    const r = await fetch('/widgets/dust/dust.bundle.js?v=pgl89'.replace('/widgets', 'http://127.0.0.1:8938/widgets'), { cache: 'no-store' })
+    const b = new Uint8Array(await r.arrayBuffer())
+    const h = await crypto.subtle.digest('SHA-256', b)
+    const sha = [...new Uint8Array(h)].map(x => x.toString(16).padStart(2, '0')).join('').slice(0, 12)
+    const el = document.getElementById('build')
+    el.textContent = 'bundle sha256:' + sha
+    console.log('T27 dust bundle sha256:' + sha)
+  } catch (e) { document.getElementById('build').textContent = 'build: hash failed' }
+})()
+</script>
+<script>
+window.__errs = []
+window.addEventListener('error', (e) => { window.__errs.push(String(e.message)) })
+const _ce = console.error.bind(console)
+console.error = (...a) => { window.__errs.push('console.error: ' + a.map((x) => (x && x.stack) ? String(x.stack).slice(0, 300) : String(x)).join(' ')); _ce(...a) }
+window.addEventListener('unhandledrejection', (e) => { window.__errs.push('rejection: ' + String(e.reason && e.reason.stack || e.reason).slice(0, 300)) })
+const _Img = window.Image
+window.Image = function () { const i = new _Img(); i.__rec = { t: Date.now(), done: 'PENDING' }; window.__imgs = window.__imgs || []; window.__imgs.push(i.__rec); return i }
+window.Image.prototype = _Img.prototype
+</script>
+<script src="./runtime/t27-law.js"></script>
+<script>
+(function () {
+  const q = new URLSearchParams(location.search)
+  const W = { ID: 'tuned', K_DUST_THEME: 'tuned' }
+  const keys = {
+    sampling: 'K_DUST_SAMPLING', particleSize: 'K_DUST_PARTICLE_SIZE_E4',
+    fontSize: 'K_DUST_FONT_SIZE', fontFamily: 'K_DUST_FONT_FAMILY',
+    cloud: 'K_DUST_CLOUD', cloudHold: 'K_DUST_CLOUD_HOLD_MS', gatherMs: 'K_DUST_GATHER_MS',
+    cloudFill: 'K_DUST_CLOUD_FILL', cloudDrift: 'K_DUST_CLOUD_DRIFT', cloudTwist: 'K_DUST_CLOUD_TWIST',
+    cloudArms: 'K_DUST_CLOUD_ARMS', returnSpeed: 'K_DUST_RETURN_SPEED', velocityInfluence: 'K_DUST_VELOCITY_INFLUENCE',
+    displaceStrength: 'K_DUST_DISPLACE_STRENGTH', displaceRadius: 'K_DUST_DISPLACE_RADIUS'
+  }
+  for (const [k, wk] of Object.entries(keys)) if (q.has(k)) W[wk] = q.get(k)
+  if (q.get('particleSize')) W.K_DUST_PARTICLE_SIZE_E4 = String(Math.round(Number(q.get('particleSize')) * 10000))
+  window.T27_WIDGET = W
+  window.T27Law.load('./generated').then((law) => {
+    W.K_DUST_SAMPLING = String(law.kit.k_sampling())
+    W.K_DUST_PARTICLE_SIZE_E4 = String(law.kit.k_particle_size_e4())
+    W.K_DUST_CLOUD_HOLD_MS = String(law.kit.k_cloud_hold_ms())
+    W.K_DUST_GATHER_MS = String(law.kit.k_gather_ms())
+    window.__law = law
+    document.dispatchEvent(new Event('law-ready'))
+    // the bundle is injected HERE, after the law: a static tag would race the
+    // async law load and the engine would read site defaults, not wasm law
+    const s = document.createElement('script')
+    s.src = 'http://127.0.0.1:8938/widgets/dust/dust.bundle.js?v=pgl89'
+    document.body.appendChild(s)
+  }).catch((e) => {
+    const st = document.getElementById('state')
+    if (st) st.textContent = 't27-law: wasm law missing (' + e.message + ') -- no hand-written fallback'
+    console.error('t27-law', e)
+  })
+})()
+</script>
+<script src="./runtime/tuner-machine.js"></script>
+<script>
+const IDEA_TEXT = {
+  viewBox: '0 0 1600 612',
+  html: '<text x="800" y="300" text-anchor="middle" font-family="Outfit, system-ui, sans-serif" font-size="150" font-weight="800" fill="#f8fafc" letter-spacing="0.03em">&#1071;&#8202; ANY IDEA</text>' +
+        '<text x="800" y="400" text-anchor="middle" font-family="Outfit, system-ui, sans-serif" font-size="64" font-weight="700" fill="#e2e8f0">T27 particle factory &#183; stardust control</text>'
+}
+const IDEA_FACE = {
+  viewBox: '0 0 1600 612',
+  html: '<circle cx="800" cy="290" r="200" fill="none" stroke="#d5deea" stroke-width="10"/>' +
+        '<circle cx="730" cy="252" r="22" fill="#eef3f9"/><circle cx="870" cy="252" r="22" fill="#eef3f9"/>' +
+        '<path d="M720 356 Q800 424 880 356" fill="none" stroke="#d5deea" stroke-width="14" stroke-linecap="round"/>' +
+        '<text x="800" y="510" text-anchor="middle" font-family="Outfit, system-ui, sans-serif" font-size="58" font-weight="700" fill="#e2e8f0">lipsync avatar seed &#183; viseme stream</text>'
+}
+const stateEl = document.getElementById('state')
+let ready = false
+
+function say(s) { stateEl.textContent = s }
+
+document.getElementById('hud').addEventListener('click', (e) => {
+  const b = e.target.closest('button')
+  if (!b || !ready) return
+  const kind = b.dataset.idea
+  if (kind === 'cloud') {
+    // disassemble: engine-level scatter. Same pool, fresh galaxy spawn, held.
+    const fx = window.__plateFx
+    if (!fx || !fx.updateOptions) { say('no engine handle (window.__plateFx)'); return }
+    say('disassemble: pool scatters to galaxy cloud (held)')
+    fx.updateOptions({ cloud: 2.6, cloudHold: 600000, gatherMs: 1200, cloudFill: 1.9, cloudDrift: 0.0012 })
+    return
+  }
+  const idea = kind === 'face' ? IDEA_FACE : IDEA_TEXT
+  const fx = window.__plateFx
+  if (fx && fx.updateOptions) fx.updateOptions({ cloud: 1.05, cloudHold: 280, gatherMs: 1200, cloudFill: 1.42, cloudDrift: 0.00068 })
+  say('assemble: cloud 280ms -> gather 1200ms -> ' + kind)
+  window.T27Dust.morphScene({ key: 'demo:' + kind + ':' + Date.now(), viewBox: idea.viewBox, html: idea.html })
+    .catch(() => say('morphScene failed'))
+})
+
+const waitDust = () => (window.T27Dust ? window.T27Dust.mount(document.getElementById('root')).then(() => {
+  ready = true
+  say('ready: T27Dust mounted; engine handle: ' + (window.__plateFx ? 'yes' : 'no'))
+}) : setTimeout(waitDust, 100))
+waitDust()
+setTimeout(() => {
+  const v = document.querySelector('video')
+  say('diag: videos=' + document.querySelectorAll('video').length +
+      ' canvas=' + document.querySelectorAll('canvas').length +
+      ' plateFx=' + (window.__plateFx ? 'yes' : 'no') +
+      ' vReady=' + (v ? v.readyState : '-') +
+      ' vStream=' + (v && v.srcObject ? 'yes' : 'no') +
+      ' fonts=' + (document.fonts ? document.fonts.status : '-') +
+      ' errs=' + (window.__errs.length ? window.__errs.join(';') : 'none'))
+}, 4000)
+</script>
+</body>
+</html>

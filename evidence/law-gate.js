@@ -27,8 +27,8 @@ const law = {};
     if (!ok) { bad++; console.log("MISMATCH " + name + ": got " + got + " want " + want); }
   };
   // kit: contract values as law
-  eq("kit.k_sampling", kit.k_sampling(), 3);
-  eq("kit.k_particle_size_e4", kit.k_particle_size_e4(), 22);
+  eq("kit.k_sampling", kit.k_sampling(), 2);
+  eq("kit.k_particle_size_e4", kit.k_particle_size_e4(), 68);
   eq("kit.size_world(68)", kit.size_world(68), 0.0068);
   eq("kit.k_cloud_hold_ms", kit.k_cloud_hold_ms(), 280);
   eq("kit.k_gather_ms", kit.k_gather_ms(), 1200);
@@ -38,7 +38,7 @@ const law = {};
   eq("bake.crush(90)", bake.crush(90), false);
   eq("bake.crush(91)", bake.crush(91), true);
   eq("bake.luma(236,242,248)", Math.round(bake.luma(236, 242, 248)), 241);
-  eq("bake.k_sampling", bake.k_sampling(), 3);
+  eq("bake.k_sampling", bake.k_sampling(), 2);
   eq("bake.k_canvas_long", bake.k_canvas_long(), 1920);
   eq("bake.pad_top_px(720)", bake.pad_top_px(720), 56);
   eq("bake.pad_top_px(1400)", bake.pad_top_px(1400), 72);

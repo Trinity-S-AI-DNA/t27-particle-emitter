@@ -48,10 +48,10 @@ pub const K_TALL_BOARD_MIN : u16 = 1400;
 pub const K_DEFAULT_VB_W : u16 = 1600;
 pub const K_DEFAULT_VB_H : u16 = 720;
 pub const K_CANVAS_LONG : u16 = 1920;
-pub const K_SAMPLING : u8 = 3;
+pub const K_SAMPLING : u8 = 2;  ; owner GO 2026-12-17: final key frame must read (measured 0.48% -> 1.84% bright)
 pub const K_SPACING_FOV_DEG : u8 = 75;
 pub const K_SPACING_DIST_E2 : u8 = 115;   ; 1.15
-pub const K_SPACING_FACTOR_E2 : u8 = 52;  ; 0.52
+pub const K_SPACING_FACTOR_E2 : u8 = 22;  ; 0.22  ; owner GO 2026-12-17: final key frame must read (measured 0.48% -> 1.84% bright)
 pub const K_SPACING_SAMPLE_LONG : u16 = 2200;
 pub const K_LIFT_FLOOR_E2 : u8 = 42;      ; opacity lift: 0.42 + 0.58*o
 ; Engine home-sampling thresholds (measured in the reference engine,
@@ -65,8 +65,8 @@ pub const K_SAMPLE_MAXCH_LIVE : u8 = 36;   ; max-channel threshold, live refresh
 ; The engine keeps its OWN bake canvas for sampling, separate from the
 ; factory bake (which uses K_CANVAS_LONG). Two buffers, two long sides.
 pub const K_ENGINE_BAKE_LONG : u16 = 2048;
-pub const K_GLYPH_LBL_PX : u16 = 58;
-pub const K_GLYPH_SUB_PX : u16 = 32;
+pub const K_GLYPH_LBL_PX : u16 = 80;  ; owner GO 2026-12-17: final key frame must read (measured 0.48% -> 1.84% bright)
+pub const K_GLYPH_SUB_PX : u16 = 52;  ; owner GO 2026-12-17: final key frame must read (measured 0.48% -> 1.84% bright)
 pub const K_GLYPH_SUB_STROKE_E2 : u16 = 14;
 pub const K_STROKE_MIN_E1 : u8 = 8;       ; 0.8px min stroke for big labels
 pub const K_STROKE_TITLE_FRAC_E3 : u8 = 18; ; 1.8% of font size
@@ -102,7 +102,7 @@ test bake_knobs {
     assert K_SAFE_TOP_TALL > K_SAFE_TOP_DESK;
     assert K_SAFE_BOTTOM_TALL > K_SAFE_BOTTOM_DESK;
     assert K_CANVAS_LONG == 1920;
-    assert K_SAMPLING == 3;
+    assert K_SAMPLING == 2;
 }
 
 test bake_sample_thresholds {
