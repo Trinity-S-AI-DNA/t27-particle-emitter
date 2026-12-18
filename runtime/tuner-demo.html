@@ -42,7 +42,7 @@
     var want = { weight: 300, fontSize: 90, fontFamily: 'JBM, ui-monospace, monospace' }
     try {
       localStorage.setItem('t27-tuner-state', JSON.stringify({ version: 'v2-law', state: want }))
-      localStorage.setItem('t27-build', 'letters-wm-v11')   // keep the build guard from re-routing
+      localStorage.setItem('t27-build', 'letters-wm-v12')   // keep the build guard from re-routing
     } catch (e) {}
     location.replace(location.pathname + '?e2e=2')
     return
@@ -71,7 +71,7 @@
 // one forced refresh per build: a cached page would keep showing old knob
 // behavior. The marker moves whenever the tuner build changes.
 ;(function () {
-  var BUILD = 'letters-wm-v11'
+  var BUILD = 'letters-wm-v12'
   try {
     if (localStorage.getItem('t27-build') !== BUILD) {
       localStorage.setItem('t27-build', BUILD)
@@ -620,11 +620,30 @@ window.Image.prototype = _Img.prototype
     if (!W.K_DUST_CLOUD_HOLD_MS) W.K_DUST_CLOUD_HOLD_MS = String(law.kit.k_cloud_hold_ms())
     if (!W.K_DUST_GATHER_MS) W.K_DUST_GATHER_MS = String(law.kit.k_gather_ms())
     window.__law = law
+    // the readability envelope: the kit constants the letter system reads,
+    // seeded from the wasm law BEFORE the bundle injects (fail-closed: a
+    // missing fn throws here, the letters never fall back to a hand number)
+    const R = law.readability
+    if (!R || !R.k_read_sampling_max || !R.k_letter_grain_max_e4) throw new Error('t27-law: readability module missing')
+    window.T27DustUiKit = window.T27DustUiKit || {}
+    window.T27DustUiKit.K_READ_SAMPLING_MAX = String(R.k_read_sampling_max())
+    window.T27DustUiKit.K_LETTER_GRAIN_MAX_E4 = String(R.k_letter_grain_max_e4())
     document.dispatchEvent(new Event('law-ready'))
     // the bundle is injected HERE, after the law: a static tag would race the
     // async law load and the engine would read site defaults, not wasm law
     const s = document.createElement('script')
     s.src = './widgets/dust/dust.bundle.js'
+    // the contract object REPLACES T27DustUiKit at the bundle's execution,
+    // so the readability constants are seeded on load, after the contract,
+    // before any word system is created (fail-closed: missing fn -> throw)
+    s.addEventListener('load', () => {
+      const R = law && law.readability
+      if (!R || !R.k_read_sampling_max || !R.k_letter_grain_max_e4) {
+        throw new Error('t27-law: readability module missing -- letters stay dark')
+      }
+      window.T27DustUiKit.K_READ_SAMPLING_MAX = String(R.k_read_sampling_max())
+      window.T27DustUiKit.K_LETTER_GRAIN_MAX_E4 = String(R.k_letter_grain_max_e4())
+    })
     document.body.appendChild(s)
   }).catch((e) => {
     const st = document.getElementById('state')

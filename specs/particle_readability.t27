@@ -1,0 +1,32 @@
+// SPDX-License-Identifier: Apache-2.0
+// particle_readability -- the legibility envelope for the LETTER system.
+//
+// Measured (Outfit 560 @ 149px, reference raster vs live frames):
+//   the A's counter ~24px wide, the narrowest stroke ~20px (legs) / ~3px (apex).
+// The vendor's letter grain (1.7/(h*0.566) on the hidden element = 0.107) is
+// 46x the panel's particleSize and never follows the knob -- the letter's
+// detail is decided by the letter system's SAMPLING pitch instead. Frames:
+//   sampling 3 + the vendor grain = the A is a blob (the user's report);
+//   sampling 1 + the same grain   = the A reads (apex, crossbar, open counter).
+//
+// The envelope: the letters' sampling and grain are CLAMPED by this law, so
+// the static letter always reads, while the cloud keeps the user's dial.
+
+module particle_readability;
+
+    // the letters' sampling pitch cap (the measured readable value)
+    pub const K_READ_SAMPLING_MAX: u16 = 1;
+
+    // the letters' grain cap (the vendor's measured readable grain, E4)
+    pub const K_LETTER_GRAIN_MAX_E4: u16 = 1070;  // 0.107
+
+    // the readability invariant's fraction k (dot <= k * min(counter, stroke), E3)
+    pub const K_READ_K_E3: u16 = 350;             // 0.35 (the review's 0.3-0.4 band)
+
+    // the readability test's gate: the counter's open fraction (percent)
+    pub const K_READ_HOLE_OPEN_PCT: u16 = 50;     // >= 50% of the hole stays dark
+
+    pub fn k_read_sampling_max() -> u32 { return K_READ_SAMPLING_MAX; }
+    pub fn k_letter_grain_max_e4() -> u32 { return K_LETTER_GRAIN_MAX_E4; }
+    pub fn k_read_k_e3() -> u32 { return K_READ_K_E3; }
+    pub fn k_read_hole_open_pct() -> u32 { return K_READ_HOLE_OPEN_PCT; }

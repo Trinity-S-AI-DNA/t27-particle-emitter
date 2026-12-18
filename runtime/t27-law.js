@@ -6,7 +6,7 @@
 // to a hand-written number.
 (function (root) {
   "use strict";
-  const MODULES = ["particle_bake", "particle_cloud", "particle_morph", "particle_emitter", "particle_kit", "particle_knobs", "particle_defaults"];
+  const MODULES = ["particle_bake", "particle_cloud", "particle_morph", "particle_emitter", "particle_kit", "particle_knobs", "particle_defaults", "particle_readability"];
 
   async function load(base) {
     const law = {};

@@ -5,7 +5,7 @@
 const fs = require("fs");
 const path = require("path");
 
-const SPECS = ["particle_bake", "particle_cloud", "particle_morph", "particle_emitter", "particle_kit", "particle_knobs", "particle_defaults"];
+const SPECS = ["particle_bake", "particle_cloud", "particle_morph", "particle_emitter", "particle_kit", "particle_knobs", "particle_defaults", "particle_readability"];
 const law = {};
 
 (async () => {
@@ -18,7 +18,7 @@ const law = {};
     }
     law[s] = ex;
   }
-  const kit = law.particle_kit, bake = law.particle_bake, cloud = law.particle_cloud, morph = law.particle_morph, em = law.particle_emitter, knobs = law.particle_knobs, def = law.particle_defaults;
+  const kit = law.particle_kit, bake = law.particle_bake, cloud = law.particle_cloud, morph = law.particle_morph, em = law.particle_emitter, knobs = law.particle_knobs, def = law.particle_defaults, rd = law.particle_readability;
 
   let checks = 0, bad = 0;
   const eq = (name, got, want) => {
@@ -52,6 +52,11 @@ const law = {};
   eq("defaults.d_letter_spacing_e4", def.d_letter_spacing_e4(), 4000);
   eq("defaults.d_slant", def.d_slant(), 0);
   eq("defaults.d_width_scale_e2", def.d_width_scale_e2(), 100);
+  // readability: the letters' legibility envelope (measured, see the module header)
+  eq("read.k_read_sampling_max", rd.k_read_sampling_max(), 1);
+  eq("read.k_letter_grain_max_e4", rd.k_letter_grain_max_e4(), 1070);
+  eq("read.k_read_k_e3", rd.k_read_k_e3(), 350);
+  eq("read.k_read_hole_open_pct", rd.k_read_hole_open_pct(), 50);
   // knobs: the panel's row ranges read from this module (no literals in JS)
   eq("knobs.k_font_size_lo", knobs.k_knob_font_size_lo(), 24);
   eq("knobs.k_font_size_hi", knobs.k_knob_font_size_hi(), 150);
