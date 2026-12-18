@@ -42,7 +42,7 @@
     var want = { weight: 300, fontSize: 90, fontFamily: 'JBM, ui-monospace, monospace' }
     try {
       localStorage.setItem('t27-tuner-state', JSON.stringify({ version: 'v2-law', state: want }))
-      localStorage.setItem('t27-build', 'letters-wm-v8')   // keep the build guard from re-routing
+      localStorage.setItem('t27-build', 'letters-wm-v9')   // keep the build guard from re-routing
     } catch (e) {}
     location.replace(location.pathname + '?e2e=2')
     return
@@ -71,7 +71,7 @@
 // one forced refresh per build: a cached page would keep showing old knob
 // behavior. The marker moves whenever the tuner build changes.
 ;(function () {
-  var BUILD = 'letters-wm-v8'
+  var BUILD = 'letters-wm-v9'
   try {
     if (localStorage.getItem('t27-build') !== BUILD) {
       localStorage.setItem('t27-build', BUILD)
@@ -433,7 +433,45 @@ function patchSvgTexts() {
     const base = svgBaseMap.get(el)
     if (state.fontFamily) el.setAttribute('font-family', state.fontFamily)
     if (state.weight) el.setAttribute('font-weight', String(state.weight))
-    if (base.fs > 0) el.setAttribute('font-size', String(Math.max(8, Math.round((base.fs * state.fontSize) / 120))))
+    if (base.fs > 0) {
+      // FIT INVARIANT (law: k_glyph_fit_margin_e2): a line wider than the plate
+      // is clipped by the bake and the user sees cut glyphs. The live plate is
+      // hidden (getComputedTextLength returns 0 on it), so the width is measured
+      // on an off-screen clone, and the line is clamped to the margin -- the
+      // letters fit at any knob extreme.
+      let fs = Math.max(8, Math.round((base.fs * state.fontSize) / 120))
+      const vb = svg.viewBox && svg.viewBox.baseVal
+      const m = window.__law && window.__law.knobs && window.__law.knobs.k_glyph_fit_margin_e2
+      const margin = (m ? m() / 100 : 0.92)
+      if (vb && vb.width > 0) {
+        try {
+          const meas = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+          meas.setAttribute('viewBox', '0 0 ' + vb.width + ' ' + vb.height)
+          meas.setAttribute('width', String(vb.width))
+          meas.setAttribute('height', String(vb.height))
+          meas.style.cssText = 'position:absolute;left:-99999px;top:0'
+          // a fresh element carrying the same attrs + content: a cloneNode
+          // of the (hidden) plate's text measures 0 in this engine's page.
+          const c = document.createElementNS('http://www.w3.org/2000/svg', 'text')
+          // ONLY the font-relevant attrs: the factory marks the baked text
+          // display:none + an inline style, and copying those into the
+          // measurer makes getComputedTextLength return 0.
+          for (const a of el.attributes) {
+            if (a.name === 'display' || a.name === 'style') continue
+            c.setAttribute(a.name, a.value)
+          }
+          c.textContent = el.textContent
+          c.setAttribute('font-size', String(fs))
+          meas.appendChild(c)
+          document.body.appendChild(meas)
+          const len = c.getComputedTextLength()
+          meas.remove()
+          const maxW = vb.width * margin
+          if (len > 0 && len > maxW) fs = Math.max(8, Math.round(fs * (maxW / len)))
+        } catch (e) {}
+      }
+      el.setAttribute('font-size', String(fs))
+    }
   }
 }
 let lastInputAt = performance.now()

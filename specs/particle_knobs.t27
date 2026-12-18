@@ -147,3 +147,11 @@ pub fn k_scene_cloud_hold_ms() -> u32 { return K_SCENE_CLOUD_HOLD_MS; }
 pub fn k_scene_gather_ms() -> u32 { return K_SCENE_GATHER_MS; }
 pub fn k_scene_cloud_fill_e2() -> u32 { return K_SCENE_CLOUD_FILL_E2; }
 pub fn k_scene_cloud_drift_e5() -> u32 { return K_SCENE_CLOUD_DRIFT_E5; }
+
+// ---- the fit invariant: letters never exceed the plate --------------------
+// The bake samples the svg INSIDE its viewBox: a letter line wider than the
+// plate is clipped, and the user sees cut glyphs (measured at fontSize=150).
+// The patch clamps a line to (viewBox width * FIT_MARGIN); the margin is law.
+pub const K_GLYPH_FIT_MARGIN_E2: u16 = 92;  // 0.92 of the plate width
+
+pub fn k_glyph_fit_margin_e2() -> u32 { return K_GLYPH_FIT_MARGIN_E2; }
