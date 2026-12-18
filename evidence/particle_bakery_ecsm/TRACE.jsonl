@@ -1,0 +1,15 @@
+{"action":"begin_bake","bound_ms":2500,"event":"rebake","guard":"true","machine":"particle_bakery","state":"idle","target":"baking"}
+{"action":"queue","bound_ms":200,"event":"rebake","guard":"true","machine":"particle_bakery","state":"baking","target":"dirty"}
+{"action":"begin_bake","bound_ms":2500,"event":"baked","guard":"true","machine":"particle_bakery","state":"dirty","target":"baking"}
+{"action":"queue","bound_ms":200,"event":"rebake","guard":"true","machine":"particle_bakery","state":"baking","target":"dirty"}
+{"action":"begin_bake","bound_ms":2500,"event":"baked","guard":"true","machine":"particle_bakery","state":"dirty","target":"baking"}
+{"action":"finish","bound_ms":200,"event":"baked","guard":"true","machine":"particle_bakery","state":"baking","target":"idle"}
+{"action":"begin_bake","bound_ms":2500,"event":"rebake","guard":"true","machine":"particle_bakery","state":"idle","target":"baking"}
+{"action":"log_error","bound_ms":200,"event":"bake_fail","guard":"true","machine":"particle_bakery","state":"baking","target":"failed"}
+{"action":"begin_bake","bound_ms":2500,"event":"retry","guard":"retries_left","machine":"particle_bakery","state":"failed","target":"baking"}
+{"action":"finish","bound_ms":200,"event":"baked","guard":"true","machine":"particle_bakery","state":"baking","target":"idle"}
+{"action":"begin_bake","bound_ms":2500,"event":"rebake","guard":"true","machine":"particle_bakery","state":"idle","target":"baking"}
+{"action":"begin_bake","bound_ms":2500,"event":"retry","guard":"retries_left","machine":"particle_bakery","state":"failed","target":"baking"}
+{"action":"queue","bound_ms":200,"event":"rebake","guard":"true","machine":"particle_bakery","state":"baking","target":"dirty"}
+{"action":"log_error","bound_ms":200,"event":"bake_fail","guard":"true","machine":"particle_bakery","state":"dirty","target":"failed"}
+{"action":"report","bound_ms":200,"event":"exhaust","guard":"true","machine":"particle_bakery","state":"failed","target":"dead"}

@@ -1,0 +1,15 @@
+{"action":"begin_bake","bound_ms":2500,"event":"rebake","guard":"true","machine":"particle_bakery","measured_ms":121,"state":"idle","target":"baking","verdict":"pass"}
+{"action":"queue","bound_ms":200,"event":"rebake","guard":"true","machine":"particle_bakery","measured_ms":0,"state":"baking","target":"dirty","verdict":"pass"}
+{"action":"begin_bake","bound_ms":2500,"event":"baked","guard":"true","machine":"particle_bakery","measured_ms":120,"state":"dirty","target":"baking","verdict":"pass"}
+{"action":"queue","bound_ms":200,"event":"rebake","guard":"true","machine":"particle_bakery","measured_ms":0,"state":"baking","target":"dirty","verdict":"pass"}
+{"action":"begin_bake","bound_ms":2500,"event":"baked","guard":"true","machine":"particle_bakery","measured_ms":123,"state":"dirty","target":"baking","verdict":"pass"}
+{"action":"finish","bound_ms":200,"event":"baked","guard":"true","machine":"particle_bakery","measured_ms":1,"state":"baking","target":"idle","verdict":"pass"}
+{"action":"begin_bake","bound_ms":2500,"event":"rebake","guard":"true","machine":"particle_bakery","measured_ms":121,"state":"idle","target":"baking","verdict":"pass"}
+{"action":"log_error","bound_ms":200,"event":"bake_fail","guard":"true","machine":"particle_bakery","measured_ms":0,"state":"baking","target":"failed","verdict":"pass"}
+{"action":"begin_bake","bound_ms":2500,"event":"retry","guard":"retries_left","machine":"particle_bakery","measured_ms":122,"state":"failed","target":"baking","verdict":"pass"}
+{"action":"finish","bound_ms":200,"event":"baked","guard":"true","machine":"particle_bakery","measured_ms":0,"state":"baking","target":"idle","verdict":"pass"}
+{"action":"begin_bake","bound_ms":2500,"event":"rebake","guard":"true","machine":"particle_bakery","measured_ms":2753,"state":"idle","target":"baking","verdict":"fail"}
+{"action":"begin_bake","bound_ms":2500,"event":"retry","guard":"retries_left","machine":"particle_bakery","measured_ms":121,"state":"failed","target":"baking","verdict":"pass"}
+{"action":"queue","bound_ms":200,"event":"rebake","guard":"true","machine":"particle_bakery","measured_ms":0,"state":"baking","target":"dirty","verdict":"pass"}
+{"action":"log_error","bound_ms":200,"event":"bake_fail","guard":"true","machine":"particle_bakery","measured_ms":0,"state":"dirty","target":"failed","verdict":"pass"}
+{"action":"report","bound_ms":200,"event":"exhaust","guard":"true","machine":"particle_bakery","measured_ms":2,"state":"failed","target":"dead","verdict":"pass"}
