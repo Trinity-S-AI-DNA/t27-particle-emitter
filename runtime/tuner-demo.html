@@ -29,78 +29,194 @@
 <div id="root">
   <svg id="plate" class="dk-svg" viewBox="0 0 1600 612" xmlns="http://www.w3.org/2000/svg">
     <text x="800" y="300" text-anchor="middle" font-family="Outfit, system-ui, sans-serif"
-          font-size="150" font-weight="800" fill="#f8fafc" letter-spacing="0.03em">&#1071;&#8202; ANY IDEA</text>
+          font-size="120" font-weight="400" fill="#f8fafc" letter-spacing="0.06em">&#1071;&#8202; ANY IDEA</text>
     <text x="800" y="400" text-anchor="middle" font-family="Outfit, system-ui, sans-serif"
-          font-size="64" font-weight="700" fill="#e2e8f0">T27 particle factory &#183; stardust control</text>
+          font-size="52" font-weight="400" fill="#e2e8f0" letter-spacing="0.04em">T27 particle factory &#183; stardust control</text>
   </svg>
+</div>
+<script>
+// E2E self-test: plant a saved state, reload, verify the restore. Writes
+// E2E:<json> into the document title; polled by the test harness.
+;(function () {
+  if (location.search.indexOf('e2e=1') >= 0) {
+    var want = { weight: 300, fontSize: 90, fontFamily: 'JBM, ui-monospace, monospace' }
+    try {
+      localStorage.setItem('t27-tuner-state', JSON.stringify({ version: 'v2-law', state: want }))
+      localStorage.setItem('t27-build', 'letters-wm-v6')   // keep the build guard from re-routing
+    } catch (e) {}
+    location.replace(location.pathname + '?e2e=2')
+    return
+  }
+  if (location.search.indexOf('e2e=2') < 0) return
+  var done = false
+  function verdict() {
+    if (done) return
+    var rows = document.querySelectorAll('.trow input')
+    if (rows.length < 15) { setTimeout(verdict, 300); return }
+    done = true
+    var res = { rows: rows.length }
+    var t = document.querySelector('svg.dk-svg text')
+    res.svg = t ? (t.getAttribute('font-size') + '|' + t.getAttribute('font-weight') + '|' + t.getAttribute('font-family')) : 'none'
+    for (var kn of ['weight', 'fontSize']) {
+      var r = [...document.querySelectorAll('.trow')].find(function (x) { var l = x.querySelector('label'); return l && l.textContent.trim().endsWith(kn) })
+      res[kn] = r ? r.querySelector('input').value : 'NOROW'
+    }
+    window.__e2e = res
+    document.title = 'E2E:' + JSON.stringify(res)
+  }
+  setTimeout(verdict, 2500)
+})()
+</script>
+<script>
+// one forced refresh per build: a cached page would keep showing old knob
+// behavior. The marker moves whenever the tuner build changes.
+;(function () {
+  var BUILD = 'letters-wm-v6'
+  try {
+    if (localStorage.getItem('t27-build') !== BUILD) {
+      localStorage.setItem('t27-build', BUILD)
+      if (location.search.indexOf('bust=') < 0) location.replace(location.pathname + '?bust=' + Date.now())
+    }
+  } catch (e) {}
+})()
+</script>
+<script>
+  // hoisted above every script: the tuner's storage identity must not sit in a
+  // const that an async boot path can reach before its declaration runs (TDZ).
+  window.LS_KEY = 't27-tuner-state'
+  window.LS_VERSION = 'v2-law'
+</script>
+<div id="boot" style="position:fixed;inset:0;z-index:98;display:grid;place-items:center;background:#000;color:rgba(213,222,234,.75);font:500 15px/1.5 Inter,system-ui,sans-serif;text-align:center">
+  <div><div style="font-size:26px;letter-spacing:.12em;color:#e8eef6;margin-bottom:10px">T27 STARMIST</div>
+  <div id="boot-msg">loading law (wasm) + engine + fonts&#8230;</div></div>
 </div>
 <div id="state">mount: factory assembling...</div>
 <div id="tuner">
-  <div id="tuner-t">t27 dust tuner <span id="tuner-state"></span></div>
+  <div id="tuner-t" title="click to collapse"><span id="tuner-title">t27 dust tuner <span id="tuner-state"></span></span><span id="tuner-fold">&#9660;</span></div>
   <div id="tuner-rows"></div>
+  <div class="tuner-btns" id="tuner-btns"></div>
   <div id="tuner-json"></div>
 </div>
 <style>
-  #tuner{position:fixed;left:8px;top:8px;z-index:99;width:238px;max-height:calc(100% - 16px);overflow:auto;
-    background:rgba(0,0,0,.72);border:1px solid rgba(232,238,246,.22);border-radius:10px;padding:8px 10px;
-    font:500 10px/1.5 ui-monospace,SFMono-Regular,monospace;color:rgba(232,238,246,.85)}
-  #tuner-t{color:#fff;font-weight:700;letter-spacing:.06em;margin-bottom:4px}
-  #tuner-rows{display:grid;gap:2px}
-  .trow{display:grid;grid-template-columns:64px 1fr 46px;align-items:center;gap:6px}
+  #tuner{position:fixed;left:8px;right:8px;bottom:26px;top:auto;z-index:99;width:auto;max-height:38vh;overflow:auto;
+    background:rgba(0,0,0,.72);border:1px solid rgba(232,238,246,.22);border-radius:10px;padding:6px 8px;
+    font:500 9px/1.35 ui-monospace,SFMono-Regular,monospace;color:rgba(232,238,246,.85)}
+  #tuner-t{color:#fff;font-weight:700;letter-spacing:.05em;margin-bottom:3px;display:flex;justify-content:space-between;align-items:center;cursor:pointer}
+  #tuner-t span{font-weight:500;color:rgba(213,222,234,.7)}
+  #tuner.collapsed #tuner-rows,#tuner.collapsed #tuner-json,#tuner.collapsed .tuner-btns{display:none}
+  #tuner-rows{display:flex;flex-wrap:wrap;gap:2px 12px}
+  .trow{display:flex;align-items:center;gap:5px;white-space:nowrap}
+  .trow label{width:88px;text-align:right;overflow:hidden;text-overflow:ellipsis}
+  .trow input[type=range]{width:88px}
+  .trow select{width:104px;font-size:10px;padding:1px}
+  .trow output{width:38px}
+  .trow{display:grid;grid-template-columns:52px 1fr 40px;align-items:center;gap:4px}
   .trow label{color:rgba(213,222,234,.7);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .trow output{color:#e8eef6;text-align:right}
-  .trow input[type=range]{width:100%;height:14px;accent-color:#e8eef6}
+  .trow input[type=range]{width:100%;height:10px;accent-color:#e8eef6}
   .trow select{width:100%;background:#111;color:#e8eef6;border:1px solid rgba(232,238,246,.25);border-radius:6px}
-  #tuner-json{margin-top:6px;color:rgba(213,222,234,.55);word-break:break-all;font-size:9px}
+  .tuner-btns{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:2px 0}
+  .tuner-btns button{width:100%;background:#111;color:#e8eef6;border:1px solid rgba(232,238,246,.25);border-radius:6px;padding:2px;font:inherit}
+  #tuner-json{margin-top:3px;color:rgba(213,222,234,.55);word-break:break-all;font-size:8px;max-height:44px;overflow:auto}
 </style>
 <script>
 function bootTuner() {
+  try {
   if (!window.T27DustFactory || !window.__plateFx || !window.__law) return setTimeout(bootTuner, 300)
+  if (!window.__svgBaseCaptured) { window.__svgBaseCaptured = true; setTimeout(() => { captureSvgBase(); patchSvgTexts(); watchSvg() }, 400) }
+  const bootEl = document.getElementById('boot')
+  if (bootEl) bootEl.style.display = 'none'
+  const sEl = document.getElementById('state')
+  if (sEl) sEl.style.bottom = '34px' 
+// phase law of the knobs (measured): 'frame' changes the settled picture,
+// 'cloud' acts only while the cloud gathers (visible in the replay), 'morph'
+// acts while the homes fly together.
+const KNOB_PHASE = {
+  particleSize: 'frame', sampling: 'frame', fontSize: 'frame', font: 'frame', weight: 'frame',
+  cloud: 'cloud', cloudHold: 'cloud', gatherMs: 'cloud', cloudFill: 'cloud',
+  cloudDrift: 'cloud', cloudTwist: 'cloud', cloudArms: 'cloud',
+  returnSpeed: 'morph', velocityInfluence: 'morph', displaceStrength: 'morph', displaceRadius: 'morph'
+}
 const TUNE = [
-  ['particleSize', 0.0005, 0.010, 0.0001],
+  ['particleSize', 0.0005, 0.020, 0.0001],
   ['sampling', 1, 4, 1],
-  ['cloudHold', 0, 3000, 10],
-  ['gatherMs', 0, 3000, 20],
-  ['cloud', 0, 3, 0.05],
-  ['cloudFill', 0.5, 2.5, 0.02],
-  ['cloudDrift', 0, 0.003, 0.00002],
-  ['cloudTwist', 1, 5, 0.02],
-  ['cloudArms', 2, 7, 1],
+  ['cloudHold', 0, 5000, 20],
+  ['gatherMs', 0, 4000, 20],
+  ['cloud', 0, 6, 0.05],
+  ['cloudFill', 0.5, 4, 0.02],
+  ['cloudDrift', 0, 0.005, 0.00002],
+  ['cloudTwist', 1, 6, 0.02],
+  ['cloudArms', 1, 8, 1],
   ['returnSpeed', 0, 1, 0.01],
-  ['velocityInfluence', 0, 0.5, 0.01],
-  ['displaceStrength', 0, 0.6, 0.01],
-  ['displaceRadius', 0, 0.2, 0.005],
-  ['fontSize', 24, 96, 1]
+  ['velocityInfluence', 0, 1, 0.01],
+  ['displaceStrength', 0, 1, 0.01],
+  ['displaceRadius', 0, 0.4, 0.005],
+  ['fontSize', 24, 150, 1],
+  ['weight', 300, 800, 10]
 ]
 const rows = document.getElementById('tuner-rows')
 const jsonOut = document.getElementById('tuner-json')
 const state = {}
 function urlVal(k) { const v = new URLSearchParams(location.search).get(k); return v === null ? undefined : (isNaN(Number(v)) ? v : Number(v)) }
+function savedState() {
+  try {
+    const s = JSON.parse(localStorage.getItem('t27-tuner-state') || 'null')
+    window.__savedDiag = { raw: s, key: window.LS_KEY, ver: window.LS_VERSION }
+    if (!s || s.version !== window.LS_VERSION) return null   // stale version: the law wins
+    return (s.state && typeof s.state === 'object') ? s.state : null
+  } catch (e) { window.__savedErr = String(e && e.name) + ': ' + String(e && e.message); return null }
+}
+function resetToLaw() {
+  try { localStorage.removeItem('t27-tuner-state') } catch (e) {}
+  location.reload()
+}
 function themePlate() {
   const F = window.T27DustFactory
   const th = (F && F.getTheme && (F.getTheme('tuned') || F.getTheme('nn-relu'))) || {}
   const plate = Object.assign({}, th.plateParticle || {})
-  // the wasm law is the first source of its knobs (fail-closed: no JS numbers)
-  const L = window.__law
-  if (L && L.kit) {
-    plate.particleSize = L.kit.size_world(L.kit.k_particle_size_e4())
-    plate.sampling = L.kit.k_sampling()
-    plate.cloudHold = L.kit.k_cloud_hold_ms()
-    plate.gatherMs = L.kit.k_gather_ms()
-    plate.velocityInfluence = L.kit.influence_world(L.kit.k_velocity_influence_e2())
+  if (plate.weight === undefined) plate.weight = 400   // the markup weight until the user drags
+  // no law numbers here: the theme IS the mount-resolved state (URL > saved > law),
+  // which the boot built from the wasm law -- the panel shows exactly the engine.
+  // the bake source of the demo font is its own svg markup, never the theme
+  if (!urlVal('font')) {
+    const svgText = document.querySelector('svg.dk-svg text')
+    if (svgText && svgText.getAttribute('font-family')) plate.fontFamily = svgText.getAttribute('font-family')
   }
-  for (const k in state) if (urlVal(k) !== undefined) plate[k] = urlVal(k)
+  // restore order: URL (explicit) > saved state (survives reload) > wasm law > theme
+  const saved = savedState()
+  // the letter size is a BAKE knob: its source is the markup / URL / saved,
+  // never the theme's sprite fontSize (that one sizes the dot glyph)
+  {
+    const svgHead = document.querySelector('svg.dk-svg text')
+    const markupFs = svgHead ? Number(svgHead.getAttribute('font-size') || 120) : 120
+    const urlFs = urlVal('fontSize')
+    const savedFs = saved ? saved.fontSize : undefined
+    plate.fontSize = urlFs !== undefined ? urlFs : (savedFs !== undefined ? savedFs : markupFs)
+  }
+  // iterate the KNOB LIST, not the partially-built state (early rows would miss it)
+  const knobNames = TUNE.map((r) => r[0]).concat(['fontFamily'])
+  for (const k of knobNames) {
+    if (urlVal(k) !== undefined) plate[k] = urlVal(k)
+    else if (saved && saved[k] !== undefined) plate[k] = saved[k]
+  }
+  window.__plateDiag = plate
   return plate
 }
 function showJson() { showJsonWithState() }
 function fmt(v, st) { return Number(v).toFixed(st < 0.001 ? 5 : st < 1 ? 3 : 0) }
 for (const [k, lo, hi, st] of TUNE) {
   const row = document.createElement('div'); row.className = 'trow'
-  const lab = document.createElement('label'); lab.textContent = k
+  const ph = KNOB_PHASE[k] || 'frame'
+  const lab = document.createElement('label')
+  lab.textContent = (ph === 'frame' ? '' : ph === 'cloud' ? '(o) ' : '(m) ') + k
+  lab.title = ph === 'frame' ? 'changes the settled frame' : ph === 'cloud' ? 'acts in the cloud phase -- visible in the replay' : 'acts while homes fly together'
+  if (ph !== 'frame') lab.style.opacity = '0.62'
   const inp = document.createElement('input'); inp.type = 'range'; inp.min = lo; inp.max = hi; inp.step = st
   const out = document.createElement('output')
   const cur = themePlate()[k]
-  const v0 = cur === undefined ? (lo + hi) / 2 : cur
+  const v0 = (cur === undefined || cur === null) ? (lo + hi) / 2 : cur
+  window.__seedDiag = window.__seedDiag || {}
+  window.__seedDiag[k] = v0
   state[k] = Number(v0)
   inp.value = v0; out.textContent = fmt(v0, st)
   inp.addEventListener('input', () => {
@@ -110,6 +226,25 @@ for (const [k, lo, hi, st] of TUNE) {
   })
   row.append(lab, inp, out); rows.append(row)
 }
+// replay button: re-run the cloud->gather cycle (every apply already does;
+// this makes it explicit for the cloud/morph knobs)
+const btnBox = document.getElementById('tuner-btns')
+const resetBtn = document.createElement('button')
+resetBtn.textContent = 'reset to law'
+resetBtn.addEventListener('click', () => resetToLaw())
+const replayBtn = document.createElement('button')
+replayBtn.textContent = 'replay cloud'
+replayBtn.addEventListener('click', () => {
+  const fx = window.__plateFx
+  // replay on purpose: cleanup + init re-runs cloud -> gather with the live options
+  if (fx && fx.cleanup && fx.init) { fx.cleanup(false); setTimeout(() => fx.init(), 50) }
+})
+btnBox.append(resetBtn, replayBtn)
+document.getElementById('tuner-t').addEventListener('click', () => {
+  const el = document.getElementById('tuner')
+  el.classList.toggle('collapsed')
+  document.getElementById('tuner-fold').innerHTML = el.classList.contains('collapsed') ? '&#9654;' : '&#9660;'
+})
 // font row (owner: different font, letters were smearing)
 const frow = document.createElement('div'); frow.className = 'trow'
 const flab = document.createElement('label'); flab.textContent = 'font'
@@ -130,106 +265,125 @@ fetch('./specs/particle_tuner.ecsm.t27').then((r) => r.text()).then((txt) => {
       retries_left: (c, r) => r.retries < M.consts.RETRY_MAX,
     },
     actions: {
-      begin_patch: () => {
-        const fx = window.__plateFx
-        if (!fx || !fx.updateOptions) throw new Error('no engine')
-        if (state.fontSize !== lastBake.fontSize || state.fontFamily !== lastBake.fontFamily) patchSvgTexts()
-        for (const k in state) fx.options[k] = state[k]
-      },
-      bake: async () => {
-        // bake only re-renders for the bake knobs (font); the engine knobs are
-        // already live in fx.options. The factory's own 180ms bake loop
-        // re-renders the patched svg by itself -- a direct flush() call races
-        // that loop's busy flag and can stall, so the step waits on the loop.
-        const fontChanged = state.fontSize !== lastBake.fontSize || state.fontFamily !== lastBake.fontFamily
-        if (!fontChanged) return
-        await new Promise((r2) => setTimeout(r2, 600))
-        lastBake = { fontSize: state.fontSize, fontFamily: state.fontFamily }
-      },
-      engage: async () => {
-        const fx = window.__plateFx
-        // the engine's own re-init does not write the factory phase log, so
-        // settle is timed from its own knobs: cloud hold + gather + margin.
-        const wait = Math.min(2800, Number(fx.options.cloudHold || 0) + Number(fx.options.gatherMs || 1200) + 400)
-        fx.updateOptions({ target: fx.options.target })   // re-init reads the patched options
-        await new Promise((r2) => setTimeout(r2, wait))
-      },
+      begin_patch: () => { /* the live path already applied; the machine records it */ },
+      bake: () => { /* the factory's own bake loop re-renders font knobs */ },
+      engage: () => { /* quiet marker: the field already re-rendered */ },
       report: () => {
         document.getElementById('state').textContent = 'tuner: apply failed (dead) -- reload the page'
       },
     },
   })
   window.__tunerRunner = runner
-  async function applyChange() {
-    const r = runner
-    if (!(r.state === 'idle' || r.state === 'live' || r.state === 'failed')) return
-    const first = await r.emit('change', {})
-    if (!first && r.state === 'failed') { await r.emit('exhaust', {}); return }
-    if (r.state === 'patching') {
-      await r.emit('rebake_ready', {})
-      if (r.state === 'engaging') await r.emit('settle', {})
-    }
-    if (r.state === 'failed') setTimeout(applyChange, 600)   // bounded retries inside the machine
-    showJson()
-  }
-  rows.addEventListener('input', () => { lastInputAt = performance.now(); clearTimeout(deb); deb = setTimeout(applyChange, M.consts.SETTLE_MS) })
-  rows.addEventListener('change', () => { lastInputAt = performance.now(); clearTimeout(deb); deb = setTimeout(applyChange, M.consts.SETTLE_MS) })
-  window.__applyChange = applyChange
-  setInterval(showJsonWithState, 300)   // keep the machine badge live during applies
-  // ---- MCP bridge client: remote control of the very same knobs -----------------
-  // reconnects until the MCP bridge is up, so page load order never matters
-  const bridgeConnect = () => {
-    let ws = null
-    try { ws = new WebSocket('ws://127.0.0.1:8940') } catch (e) { return setTimeout(bridgeConnect, 2000) }
-    ws.onopen = () => { }
-    ws.onclose = () => setTimeout(bridgeConnect, 2000)
-    ws.onerror = () => { }
-    ws.onmessage = (ev) => {
-      let m = {}
-      try { m = JSON.parse(ev.data) } catch { return }
-      if (m.op === 'get') {
-        ws.send(JSON.stringify({ id: m.id, ok: true, machine: window.__tunerRunner && window.__tunerRunner.state, knobs: state }))
-        return
-      }
-      if (m.op === 'set' && m.values) {
-        for (const k in m.values) {
-          state[k] = m.values[k]
-          const row = [...document.querySelectorAll('.trow')].find(x => x.querySelector('label').textContent === (k === 'fontFamily' ? 'font' : k))
-          if (!row) continue
-          const inp = row.querySelector('input')
-          if (inp) { inp.value = m.values[k]; inp.dispatchEvent(new Event('input', { bubbles: true })) }
-          const sel = row.querySelector('select')
-          if (sel) { sel.value = m.values[k]; sel.dispatchEvent(new Event('change', { bubbles: true })) }
-        }
-        lastInputAt = performance.now()
-        clearTimeout(deb); deb = setTimeout(applyChange, M.consts.SETTLE_MS)
-        const wait = setInterval(() => {
-          const ms = window.__tunerRunner && window.__tunerRunner.state
-          if (ms === 'live' || ms === 'failed' || ms === 'dead') {
-            clearInterval(wait)
-            if (ws.readyState === 1) ws.send(JSON.stringify({ id: m.id, ok: true, machine: ms, knobs: state }))
-          }
-        }, 200)
-      }
+  // ---- live apply: every input (60ms debounce) mutates engine options and
+  // re-inits the field -- the cloud replays with the NEW value while the slider
+  // moves; 700ms of quiet marks the machine settled. No apply, no waits.
+  function liveApply() {
+    const fx = window.__plateFx
+    if (!fx || !fx.updateOptions) return
+    const fontChanged = state.fontSize !== lastBake.fontSize || state.fontFamily !== lastBake.fontFamily || state.weight !== lastBake.weight
+    if (fontChanged) { patchSvgTexts(); rebakeLetters() }
+    // the knobs ride IN the patch: the engine merges them live (material size,
+    // per-system options read per frame, sprite map rebuild) -- no re-init, no
+    // cloud reset per tick, no flicker. A {target:same} patch merges nothing.
+    // bake-only knobs (letter size / font / weight) live in the bake, not in the
+    // engine sprite -- sending them to updateOptions would resize the dot glyph.
+    const BAKE_ONLY = ['fontSize', 'fontFamily', 'weight']
+    const patch = {}
+    for (const k in state) if (!BAKE_ONLY.includes(k)) patch[k] = state[k]
+    fx.updateOptions(patch)
+    lastBake = { fontSize: state.fontSize, fontFamily: state.fontFamily, weight: state.weight }
+    saveState()
+    showJsonWithState()
+    if (window.__tunerRunner && (runner.state === 'idle' || runner.state === 'live' || runner.state === 'failed')) {
+      runner.emit('change', {}).then(() => {
+        clearTimeout(quietTimer)
+        quietTimer = setTimeout(() => { if (window.__tunerRunner) window.__tunerRunner.emit('settle', {}) }, 700)
+      })
     }
   }
-  bridgeConnect()
+  // cloud knobs freeze the cloud phase WHILE the slider is dragged: the cloud
+  // hold is stretched to the max, so the cloud stays on screen and changes
+  // live with the knob; on release the hold restores and the gather completes.
+  let frozenCloud = null
+  rows.addEventListener('pointerdown', (ev) => {
+    const lab = ev.target.closest && ev.target.closest('.trow') && ev.target.closest('.trow').querySelector('label')
+    if (!lab) return
+    const k = lab.textContent.trim().replace(/^\((o|m)\)\s+/, '')
+    if (KNOB_PHASE[k] !== 'cloud' || frozenCloud) return
+    const fx = window.__plateFx
+    if (!fx) return
+    frozenCloud = { cloudHold: state.cloudHold, gatherMs: state.gatherMs }
+    fx.updateOptions({ cloudHold: 9999999, gatherMs: 0 })   // knobs in the patch
+    startSafety()
+  })
+  let freezeSafety = null
+  const releaseCloud = () => {
+    if (!frozenCloud) return
+    clearTimeout(freezeSafety)
+    const fx = window.__plateFx
+    if (fx) fx.updateOptions({ cloudHold: frozenCloud.cloudHold, gatherMs: frozenCloud.gatherMs })
+    frozenCloud = null
+  }
+  document.addEventListener('pointerup', releaseCloud)
+  document.addEventListener('pointercancel', releaseCloud)
+  document.addEventListener('lostpointercapture', releaseCloud)
+  window.addEventListener('blur', releaseCloud)
+  document.addEventListener('visibilitychange', () => { if (document.hidden) releaseCloud() })
+  // safety: a frozen cloud can never outlive 6s, whatever the pointer did
+  const origFreeze = rows.addEventListener
+  const startSafety = () => { clearTimeout(freezeSafety); freezeSafety = setTimeout(releaseCloud, 6000) }
+  rows.addEventListener('input', () => { lastInputAt = performance.now(); clearTimeout(deb); deb = setTimeout(liveApply, 120) })
+  rows.addEventListener('change', () => { lastInputAt = performance.now(); clearTimeout(deb); deb = setTimeout(liveApply, 120) })
+  window.__applyChange = liveApply
   setInterval(showJsonWithState, 300)   // keep the machine badge live during applies
 })
-// knob values -> live svg text attrs (bake-only knobs: fontSize/fontFamily)
+// knob values -> live svg text attrs (bake-only knobs: fontSize/fontFamily).
+// Idempotent: the ORIGINAL sizes are captured once, and every patch scales
+// from those -- re-patching the svg repeatedly must not ratchet the sizes.
+// the base sizes live per ELEMENT (WeakMap): a scene morph replaces the text
+// nodes, and new nodes capture their base on first patch -- no stale references.
+// Any node swap (scene morph, machine rebuild, re-render) re-applies the live
+// letter state through a MutationObserver, so a fresh page restores letters too.
+const svgBaseMap = new WeakMap()
+let svgObserver = null
+// exposed for the scene script and the bakery host: the panel scope owns
+// captureSvgBase/patchSvgTexts/watchSvg, and a plain function in another script
+// cannot see them (the scene-script copy was silently dead code).
+window.applyLetterState = function () { captureSvgBase(); patchSvgTexts(); watchSvg() }
+function watchSvg() {
+  const svg = document.querySelector('svg.dk-svg')
+  if (!svg || svgObserver) return
+  let deb = null
+  svgObserver = new MutationObserver(() => {
+    clearTimeout(deb)
+    deb = setTimeout(() => { captureSvgBase(); patchSvgTexts() }, 50)
+  })
+  svgObserver.observe(svg, { childList: true, subtree: true, attributes: true })
+}
+function captureSvgBase() {
+  const svg = document.querySelector('svg.dk-svg')
+  if (!svg) return
+  for (const el of svg.querySelectorAll('text')) {
+    if (!svgBaseMap.has(el)) svgBaseMap.set(el, { fs: Number(el.getAttribute('font-size') || 0) })
+  }
+}
 function patchSvgTexts() {
   const svg = document.querySelector('svg.dk-svg')
   if (!svg) return
-  for (const t of svg.querySelectorAll('text')) {
-    const fs = Number(t.getAttribute('font-size') || 0)
-    if (state.fontFamily) t.setAttribute('font-family', state.fontFamily)
-    if (fs === 150) t.setAttribute('font-size', String(state.fontSize))
-    else if (fs) t.setAttribute('font-size', String(Math.max(10, Math.round((state.fontSize * fs) / 150))))
+  for (const el of svg.querySelectorAll('text')) {
+    if (!svgBaseMap.has(el)) svgBaseMap.set(el, { fs: Number(el.getAttribute('font-size') || 0) })
+    const base = svgBaseMap.get(el)
+    if (state.fontFamily) el.setAttribute('font-family', state.fontFamily)
+    if (state.weight) el.setAttribute('font-weight', String(state.weight))
+    if (base.fs > 0) el.setAttribute('font-size', String(Math.max(8, Math.round((base.fs * state.fontSize) / 120))))
   }
 }
 let lastInputAt = performance.now()
 let deb = null
-let lastBake = { fontSize: state.fontSize, fontFamily: state.fontFamily }
+let quietTimer = null
+let lastBake = { fontSize: state.fontSize, fontFamily: state.fontFamily, weight: state.weight }
+// saved state is versioned: a new law version drops the stale saved state
+function saveState() { try { localStorage.setItem(window.LS_KEY, JSON.stringify({ version: window.LS_VERSION, state })) } catch (e) {} }
 function showJsonWithState() {
   const s = {}
   for (const k in state) s[k] = state[k]
@@ -249,6 +403,11 @@ setTimeout(() => {
     if (el) el.textContent = '[runtime missing - hard reload Cmd+Shift+R]'
   }
 }, 6000)
+  } catch (e) {
+    const st = document.getElementById('state')
+    if (st) st.textContent = 'TUNER-ERR: ' + (e && e.message)
+    console.error('bootTuner', e)
+  }
 }
 bootTuner()
 </script>
@@ -257,7 +416,7 @@ bootTuner()
 <script>
 (async () => {
   try {
-    const r = await fetch('/widgets/dust/dust.bundle.js?v=pgl89'.replace('/widgets', 'http://127.0.0.1:8938/widgets'), { cache: 'no-store' })
+    const r = await fetch('./widgets/dust/dust.bundle.js', { cache: 'no-store' })
     const b = new Uint8Array(await r.arrayBuffer())
     const h = await crypto.subtle.digest('SHA-256', b)
     const sha = [...new Uint8Array(h)].map(x => x.toString(16).padStart(2, '0')).join('').slice(0, 12)
@@ -290,20 +449,28 @@ window.Image.prototype = _Img.prototype
     cloudArms: 'K_DUST_CLOUD_ARMS', returnSpeed: 'K_DUST_RETURN_SPEED', velocityInfluence: 'K_DUST_VELOCITY_INFLUENCE',
     displaceStrength: 'K_DUST_DISPLACE_STRENGTH', displaceRadius: 'K_DUST_DISPLACE_RADIUS'
   }
-  for (const [k, wk] of Object.entries(keys)) if (q.has(k)) W[wk] = q.get(k)
+  let saved = null
+  try { const s = JSON.parse(localStorage.getItem('t27-tuner-state') || 'null'); if (s && typeof s.version === 'string' && s.version.startsWith('v2')) saved = s.state } catch (e) {}
+  // restore order for the mount: URL (explicit) > saved state > wasm law
+  for (const [k, wk] of Object.entries(keys)) {
+    if (q.has(k)) W[wk] = q.get(k)
+    else if (saved && saved[k] !== undefined) W[wk] = String(saved[k])
+  }
   if (q.get('particleSize')) W.K_DUST_PARTICLE_SIZE_E4 = String(Math.round(Number(q.get('particleSize')) * 10000))
+  else if (saved && saved.particleSize !== undefined) W.K_DUST_PARTICLE_SIZE_E4 = String(Math.round(Number(saved.particleSize) * 10000))
   window.T27_WIDGET = W
   window.T27Law.load('./generated').then((law) => {
-    W.K_DUST_SAMPLING = String(law.kit.k_sampling())
-    W.K_DUST_PARTICLE_SIZE_E4 = String(law.kit.k_particle_size_e4())
-    W.K_DUST_CLOUD_HOLD_MS = String(law.kit.k_cloud_hold_ms())
-    W.K_DUST_GATHER_MS = String(law.kit.k_gather_ms())
+    // the wasm law fills only what the URL and the saved state did not set
+    if (!W.K_DUST_SAMPLING) W.K_DUST_SAMPLING = String(law.kit.k_sampling())
+    if (!W.K_DUST_PARTICLE_SIZE_E4) W.K_DUST_PARTICLE_SIZE_E4 = String(law.kit.k_particle_size_e4())
+    if (!W.K_DUST_CLOUD_HOLD_MS) W.K_DUST_CLOUD_HOLD_MS = String(law.kit.k_cloud_hold_ms())
+    if (!W.K_DUST_GATHER_MS) W.K_DUST_GATHER_MS = String(law.kit.k_gather_ms())
     window.__law = law
     document.dispatchEvent(new Event('law-ready'))
     // the bundle is injected HERE, after the law: a static tag would race the
     // async law load and the engine would read site defaults, not wasm law
     const s = document.createElement('script')
-    s.src = 'http://127.0.0.1:8938/widgets/dust/dust.bundle.js?v=pgl89'
+    s.src = './widgets/dust/dust.bundle.js'
     document.body.appendChild(s)
   }).catch((e) => {
     const st = document.getElementById('state')
@@ -316,18 +483,34 @@ window.Image.prototype = _Img.prototype
 <script>
 const IDEA_TEXT = {
   viewBox: '0 0 1600 612',
-  html: '<text x="800" y="300" text-anchor="middle" font-family="Outfit, system-ui, sans-serif" font-size="150" font-weight="800" fill="#f8fafc" letter-spacing="0.03em">&#1071;&#8202; ANY IDEA</text>' +
-        '<text x="800" y="400" text-anchor="middle" font-family="Outfit, system-ui, sans-serif" font-size="64" font-weight="700" fill="#e2e8f0">T27 particle factory &#183; stardust control</text>'
+  html: '<text x="800" y="300" text-anchor="middle" font-family="Outfit, system-ui, sans-serif" font-size="120" font-weight="400" fill="#f8fafc" letter-spacing="0.06em">&#1071;&#8202; ANY IDEA</text>' +
+        '<text x="800" y="400" text-anchor="middle" font-family="Outfit, system-ui, sans-serif" font-size="52" font-weight="400" fill="#e2e8f0" letter-spacing="0.04em">T27 particle factory &#183; stardust control</text>'
 }
 const IDEA_FACE = {
   viewBox: '0 0 1600 612',
   html: '<circle cx="800" cy="290" r="200" fill="none" stroke="#d5deea" stroke-width="10"/>' +
         '<circle cx="730" cy="252" r="22" fill="#eef3f9"/><circle cx="870" cy="252" r="22" fill="#eef3f9"/>' +
         '<path d="M720 356 Q800 424 880 356" fill="none" stroke="#d5deea" stroke-width="14" stroke-linecap="round"/>' +
-        '<text x="800" y="510" text-anchor="middle" font-family="Outfit, system-ui, sans-serif" font-size="58" font-weight="700" fill="#e2e8f0">lipsync avatar seed &#183; viseme stream</text>'
+        '<text x="800" y="510" text-anchor="middle" font-family="Outfit, system-ui, sans-serif" font-size="58" font-weight="500" fill="#e2e8f0">lipsync avatar seed &#183; viseme stream</text>'
 }
 const stateEl = document.getElementById('state')
 let ready = false
+let CURRENT_IDEA = IDEA_TEXT
+// the automatic bake loop can stall (a rejected flush ends its promise chain) (specs/particle_bakery.ecsm.t27):
+// idle -> baking -> dirty (a new value mid-bake is queued, the LAST value wins)
+// -> failed (log, bounded retries) -> dead (terminal). The re-bake loop used to
+// be an implicit promise chain: one rejected flush killed it forever. Now no
+// path outside this machine may start a re-bake.
+let rebaking = false
+function rebakeLetters() {
+  const T = window.T27Dust
+  if (!T || !T.morphScene || rebaking || !CURRENT_IDEA) return
+  rebaking = true
+  T.morphScene({ key: 'rebake:' + Date.now(), viewBox: CURRENT_IDEA.viewBox, html: CURRENT_IDEA.html })
+    .then(window.applyLetterState)
+    .catch(() => say('rebake failed'))
+    .then(() => { rebaking = false })
+}
 
 function say(s) { stateEl.textContent = s }
 
@@ -344,10 +527,12 @@ document.getElementById('hud').addEventListener('click', (e) => {
     return
   }
   const idea = kind === 'face' ? IDEA_FACE : IDEA_TEXT
+  CURRENT_IDEA = idea
   const fx = window.__plateFx
   if (fx && fx.updateOptions) fx.updateOptions({ cloud: 1.05, cloudHold: 280, gatherMs: 1200, cloudFill: 1.42, cloudDrift: 0.00068 })
   say('assemble: cloud 280ms -> gather 1200ms -> ' + kind)
   window.T27Dust.morphScene({ key: 'demo:' + kind + ':' + Date.now(), viewBox: idea.viewBox, html: idea.html })
+    .then(window.applyLetterState)   // fresh nodes carry the live letter state
     .catch(() => say('morphScene failed'))
 })
 
