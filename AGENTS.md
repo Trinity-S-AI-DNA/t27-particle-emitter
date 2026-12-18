@@ -42,13 +42,22 @@ deleted or moved into the spec. Concretely, the rule bites like this:
   of its own: hardening the loop with a `catch` adds no law value and is
   glue. The moment such code needs a number, the number goes into the spec
   FIRST and the code reads it from the law.
-- KNOWN VIOLATION, fix next (noted, not hidden): the demo's `TUNE` list
-  (slider ranges/steps/defaults for the 15 knobs) still lives inside
-  `runtime/tuner-demo.html` as literals. It moves into
-  `specs/particle_knobs.t27` -> wasm, and the panel seeds its rows from the
-  law. Until then, treat any NEW knob as a spec-first change.
+- CLOSED (was the known violation): the demo's `TUNE` list (slider ranges/
+  steps for the 15 knobs) lived inside `runtime/tuner-demo.html` as literals.
+  It now lives in `specs/particle_knobs.t27` (45 consts + getters) ->
+  `generated/particle_knobs.wasm`, and the panel seeds every row from the law
+  (law-gate: 37/37, 92 fns across 6 wasm). The demo keeps only a NAME map
+  (knob -> law fn + fixed-point scale), which carries no numbers.
 
-## Change the law here, nowhere else
+## The toolchain is pinned (toolchain.lock) -- never in scratch
+
+`t27c 0.5.2` (sha256 `59f49e42...c2001a`, source commit `ac6e2574` of
+Trinity-S-AI-DNA/t27) lives at `~/.t27/bin/t27c`; the wat->wasm step is
+`node ~/.t27/bin/wat2wasm.js` (wabt npm package, pinned in `~/.t27/tools`).
+The 24h scratch pruning deleted the toolchain once and blocked the work:
+everything now lives under `~/.t27` (permanent), and `toolchain.lock` records
+the versions and hashes. Regenerating from these pins reproduces the
+committed wasm byte-for-byte.
 
 ## Change the law here, nowhere else
 

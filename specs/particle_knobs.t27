@@ -1,0 +1,136 @@
+// SPDX-License-Identifier: Apache-2.0
+// particle_knobs -- the law for the tuner's knob surface (15 knobs).
+//
+// Ranges, steps and defaults are LAW: the panel used to carry them as
+// literals in its HTML (a TUNE array), which is exactly the defect the
+// repo's law forbids. Now the panel seeds every row from this spec via
+// wasm: bounds and steps come from k_knob_lo/hi/step, and the runtime
+// knobs come from their own law modules (dust_theme_factory, emitter,
+// bake, cloud, morph, kit).
+//
+// Fixed-point encoding (matches dust contract constants):
+//   *_E2 = value * 100, *_E4 = value * 10000, *_E5 = value * 100000.
+
+module particle_knobs;
+
+    // particleSize: 0.0005 .. 0.020 step 0.0001 (E4)
+    pub const K_KNOB_PARTICLE_SIZE_LO_E4: u16 = 5;
+    pub const K_KNOB_PARTICLE_SIZE_HI_E4: u16 = 200;
+    pub const K_KNOB_PARTICLE_SIZE_STEP_E4: u16 = 1;
+
+    // sampling: 1 .. 4 step 1
+    pub const K_KNOB_SAMPLING_LO: u16 = 1;
+    pub const K_KNOB_SAMPLING_HI: u16 = 4;
+    pub const K_KNOB_SAMPLING_STEP: u16 = 1;
+
+    // cloudHold ms: 0 .. 5000 step 20
+    pub const K_KNOB_CLOUD_HOLD_LO: u16 = 0;
+    pub const K_KNOB_CLOUD_HOLD_HI: u16 = 5000;
+    pub const K_KNOB_CLOUD_HOLD_STEP: u16 = 20;
+
+    // gatherMs: 0 .. 4000 step 20
+    pub const K_KNOB_GATHER_MS_LO: u16 = 0;
+    pub const K_KNOB_GATHER_MS_HI: u16 = 4000;
+    pub const K_KNOB_GATHER_MS_STEP: u16 = 20;
+
+    // cloud: 0 .. 6 step 0.05 (E2)
+    pub const K_KNOB_CLOUD_LO_E2: u16 = 0;
+    pub const K_KNOB_CLOUD_HI_E2: u16 = 600;
+    pub const K_KNOB_CLOUD_STEP_E2: u16 = 5;
+
+    // cloudFill: 0.5 .. 4 step 0.02 (E2)
+    pub const K_KNOB_CLOUD_FILL_LO_E2: u16 = 50;
+    pub const K_KNOB_CLOUD_FILL_HI_E2: u16 = 400;
+    pub const K_KNOB_CLOUD_FILL_STEP_E2: u16 = 2;
+
+    // cloudDrift: 0 .. 0.005 step 0.00002 (E5)
+    pub const K_KNOB_CLOUD_DRIFT_LO_E5: u16 = 0;
+    pub const K_KNOB_CLOUD_DRIFT_HI_E5: u16 = 50;
+    pub const K_KNOB_CLOUD_DRIFT_STEP_E5: u16 = 2;
+
+    // cloudTwist: 1 .. 6 step 0.02 (E2)
+    pub const K_KNOB_CLOUD_TWIST_LO_E2: u16 = 100;
+    pub const K_KNOB_CLOUD_TWIST_HI_E2: u16 = 600;
+    pub const K_KNOB_CLOUD_TWIST_STEP_E2: u16 = 2;
+
+    // cloudArms: 1 .. 8 step 1
+    pub const K_KNOB_CLOUD_ARMS_LO: u16 = 1;
+    pub const K_KNOB_CLOUD_ARMS_HI: u16 = 8;
+    pub const K_KNOB_CLOUD_ARMS_STEP: u16 = 1;
+
+    // returnSpeed: 0 .. 1 step 0.01 (E2)
+    pub const K_KNOB_RETURN_SPEED_LO_E2: u16 = 0;
+    pub const K_KNOB_RETURN_SPEED_HI_E2: u16 = 100;
+    pub const K_KNOB_RETURN_SPEED_STEP_E2: u16 = 1;
+
+    // velocityInfluence: 0 .. 1 step 0.01 (E2)
+    pub const K_KNOB_VELOCITY_INFLUENCE_LO_E2: u16 = 0;
+    pub const K_KNOB_VELOCITY_INFLUENCE_HI_E2: u16 = 100;
+    pub const K_KNOB_VELOCITY_INFLUENCE_STEP_E2: u16 = 1;
+
+    // displaceStrength: 0 .. 1 step 0.01 (E2)
+    pub const K_KNOB_DISPLACE_STRENGTH_LO_E2: u16 = 0;
+    pub const K_KNOB_DISPLACE_STRENGTH_HI_E2: u16 = 100;
+    pub const K_KNOB_DISPLACE_STRENGTH_STEP_E2: u16 = 1;
+
+    // displaceRadius: 0 .. 0.4 step 0.005 (E4)
+    pub const K_KNOB_DISPLACE_RADIUS_LO_E4: u16 = 0;
+    pub const K_KNOB_DISPLACE_RADIUS_HI_E4: u16 = 4000;
+    pub const K_KNOB_DISPLACE_RADIUS_STEP_E4: u16 = 50;
+
+    // fontSize (letters): 24 .. 150 step 1
+    pub const K_KNOB_FONT_SIZE_LO: u16 = 24;
+    pub const K_KNOB_FONT_SIZE_HI: u16 = 150;
+    pub const K_KNOB_FONT_SIZE_STEP: u16 = 1;
+
+    // weight: 300 .. 800 step 10
+    pub const K_KNOB_WEIGHT_LO: u16 = 300;
+    pub const K_KNOB_WEIGHT_HI: u16 = 800;
+    pub const K_KNOB_WEIGHT_STEP: u16 = 10;
+
+// ---- getters (a const emits only when a fn references it) ----
+pub fn k_knob_particle_size_lo_e4() -> u32 { return K_KNOB_PARTICLE_SIZE_LO_E4; }
+pub fn k_knob_particle_size_hi_e4() -> u32 { return K_KNOB_PARTICLE_SIZE_HI_E4; }
+pub fn k_knob_particle_size_step_e4() -> u32 { return K_KNOB_PARTICLE_SIZE_STEP_E4; }
+pub fn k_knob_sampling_lo() -> u32 { return K_KNOB_SAMPLING_LO; }
+pub fn k_knob_sampling_hi() -> u32 { return K_KNOB_SAMPLING_HI; }
+pub fn k_knob_sampling_step() -> u32 { return K_KNOB_SAMPLING_STEP; }
+pub fn k_knob_cloud_hold_lo() -> u32 { return K_KNOB_CLOUD_HOLD_LO; }
+pub fn k_knob_cloud_hold_hi() -> u32 { return K_KNOB_CLOUD_HOLD_HI; }
+pub fn k_knob_cloud_hold_step() -> u32 { return K_KNOB_CLOUD_HOLD_STEP; }
+pub fn k_knob_gather_ms_lo() -> u32 { return K_KNOB_GATHER_MS_LO; }
+pub fn k_knob_gather_ms_hi() -> u32 { return K_KNOB_GATHER_MS_HI; }
+pub fn k_knob_gather_ms_step() -> u32 { return K_KNOB_GATHER_MS_STEP; }
+pub fn k_knob_cloud_lo_e2() -> u32 { return K_KNOB_CLOUD_LO_E2; }
+pub fn k_knob_cloud_hi_e2() -> u32 { return K_KNOB_CLOUD_HI_E2; }
+pub fn k_knob_cloud_step_e2() -> u32 { return K_KNOB_CLOUD_STEP_E2; }
+pub fn k_knob_cloud_fill_lo_e2() -> u32 { return K_KNOB_CLOUD_FILL_LO_E2; }
+pub fn k_knob_cloud_fill_hi_e2() -> u32 { return K_KNOB_CLOUD_FILL_HI_E2; }
+pub fn k_knob_cloud_fill_step_e2() -> u32 { return K_KNOB_CLOUD_FILL_STEP_E2; }
+pub fn k_knob_cloud_drift_lo_e5() -> u32 { return K_KNOB_CLOUD_DRIFT_LO_E5; }
+pub fn k_knob_cloud_drift_hi_e5() -> u32 { return K_KNOB_CLOUD_DRIFT_HI_E5; }
+pub fn k_knob_cloud_drift_step_e5() -> u32 { return K_KNOB_CLOUD_DRIFT_STEP_E5; }
+pub fn k_knob_cloud_twist_lo_e2() -> u32 { return K_KNOB_CLOUD_TWIST_LO_E2; }
+pub fn k_knob_cloud_twist_hi_e2() -> u32 { return K_KNOB_CLOUD_TWIST_HI_E2; }
+pub fn k_knob_cloud_twist_step_e2() -> u32 { return K_KNOB_CLOUD_TWIST_STEP_E2; }
+pub fn k_knob_cloud_arms_lo() -> u32 { return K_KNOB_CLOUD_ARMS_LO; }
+pub fn k_knob_cloud_arms_hi() -> u32 { return K_KNOB_CLOUD_ARMS_HI; }
+pub fn k_knob_cloud_arms_step() -> u32 { return K_KNOB_CLOUD_ARMS_STEP; }
+pub fn k_knob_return_speed_lo_e2() -> u32 { return K_KNOB_RETURN_SPEED_LO_E2; }
+pub fn k_knob_return_speed_hi_e2() -> u32 { return K_KNOB_RETURN_SPEED_HI_E2; }
+pub fn k_knob_return_speed_step_e2() -> u32 { return K_KNOB_RETURN_SPEED_STEP_E2; }
+pub fn k_knob_velocity_influence_lo_e2() -> u32 { return K_KNOB_VELOCITY_INFLUENCE_LO_E2; }
+pub fn k_knob_velocity_influence_hi_e2() -> u32 { return K_KNOB_VELOCITY_INFLUENCE_HI_E2; }
+pub fn k_knob_velocity_influence_step_e2() -> u32 { return K_KNOB_VELOCITY_INFLUENCE_STEP_E2; }
+pub fn k_knob_displace_strength_lo_e2() -> u32 { return K_KNOB_DISPLACE_STRENGTH_LO_E2; }
+pub fn k_knob_displace_strength_hi_e2() -> u32 { return K_KNOB_DISPLACE_STRENGTH_HI_E2; }
+pub fn k_knob_displace_strength_step_e2() -> u32 { return K_KNOB_DISPLACE_STRENGTH_STEP_E2; }
+pub fn k_knob_displace_radius_lo_e4() -> u32 { return K_KNOB_DISPLACE_RADIUS_LO_E4; }
+pub fn k_knob_displace_radius_hi_e4() -> u32 { return K_KNOB_DISPLACE_RADIUS_HI_E4; }
+pub fn k_knob_displace_radius_step_e4() -> u32 { return K_KNOB_DISPLACE_RADIUS_STEP_E4; }
+pub fn k_knob_font_size_lo() -> u32 { return K_KNOB_FONT_SIZE_LO; }
+pub fn k_knob_font_size_hi() -> u32 { return K_KNOB_FONT_SIZE_HI; }
+pub fn k_knob_font_size_step() -> u32 { return K_KNOB_FONT_SIZE_STEP; }
+pub fn k_knob_weight_lo() -> u32 { return K_KNOB_WEIGHT_LO; }
+pub fn k_knob_weight_hi() -> u32 { return K_KNOB_WEIGHT_HI; }
+pub fn k_knob_weight_step() -> u32 { return K_KNOB_WEIGHT_STEP; }
