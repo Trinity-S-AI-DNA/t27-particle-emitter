@@ -257,6 +257,50 @@ fsel.value = state.fontFamily.includes('Outfit') ? fsel.value : (state.fontFamil
 fsel.addEventListener('change', () => { state.fontFamily = fsel.value; showJson() })
 frow.append(flab, fsel); rows.append(frow)
 // ---- online apply through the ECSM machine (specs/particle_tuner.ecsm.t27) ----
+fetch('./specs/particle_bakery.ecsm.t27').then((r) => r.text()).then((txt) => {
+  // the letter re-bake machine: idle/baking/dirty/failed/dead. begin_bake only
+  // STARTS the re-morph (it does not await it) so the machine sits in `baking`
+  // while the bake runs -- a new knob value then queues as `dirty` and the LAST
+  // value is baked next (the advisor's machine, machine-native, not host-side).
+  const machine = EcsmTunerMachine.parseMachine(txt)
+  window.__bakeryRunner = EcsmTunerMachine.createRunner(machine, {
+    guards: {
+      settled: async () => true,
+      retries_left: () => bakeryFailures < machine.consts.RETRY_MAX,
+    },
+    actions: {
+      begin_bake: async () => {
+        const T = window.T27Dust
+        if (!T || !T.morphScene || !CURRENT_IDEA) throw new Error('no morph channel')
+        const p = T.morphScene({ key: 'rebake:' + Date.now(), viewBox: CURRENT_IDEA.viewBox, html: CURRENT_IDEA.html })
+        // one chain, no throw: a rejected bake reports bake_fail to the machine
+        // (an unhandled rejection here once left the machine stuck in `baking`).
+        p.then(window.applyLetterState, (e) => { console.error('rebake morph rejected:', e); throw e })
+         .then(() => bakeryEmit('baked'), (e) => bakeryEmit('bake_fail', { error: String(e && e.message), stack: String(e && e.stack) }))
+        // the watchdog: no bake may sit in `baking`/`dirty` past WATCHDOG_MS --
+        // the constant comes from the SPEC (machine_consts), not from this file.
+        clearTimeout(window.__bakeWatchdog)
+        window.__bakeWatchdog = setTimeout(() => {
+          const b = window.__bakeryRunner
+          if (b && (b.state === 'baking' || b.state === 'dirty')) {
+            console.error('bakery: bake watchdog fired (no baked/bake_fail past WATCHDOG_MS=' + b.machine_consts.WATCHDOG_MS + ')')
+            bakeryEmit('bake_fail', { error: 'watchdog: no baked/bake_fail past WATCHDOG_MS' })
+          }
+        }, window.__bakeryRunner && window.__bakeryRunner.machine_consts.WATCHDOG_MS || 3100)
+      },
+      queue: async () => {},                      // the dirty state IS the queue
+      finish: async () => { clearTimeout(window.__bakeWatchdog) },
+      log_error: async (ctx) => {
+        // the advisor's point: NAME the failure, not just recover from it
+        console.error('bakery: re-bake FAILED', ctx && ctx.error, ctx && ctx.stack)
+        say('letter re-bake failed: ' + (ctx && ctx.error ? ctx.error : 'unknown') + ' -- next drag retries')
+      },
+      report: async () => { say('letter re-bake: retries exhausted -- hard reload Cmd+Shift+R') },
+    },
+  })
+  window.__bakeryRunner.machine_consts = machine.consts
+  console.log('particle_bakery machine live:', machine.machine, '->', window.__bakeryRunner.state)
+}).catch((e) => console.error('bakery spec failed to load', e))
 fetch('./specs/particle_tuner.ecsm.t27').then((r) => r.text()).then((txt) => {
   const M = EcsmTunerMachine.parseMachine(txt)
   const runner = EcsmTunerMachine.createRunner(M, {
@@ -281,7 +325,7 @@ fetch('./specs/particle_tuner.ecsm.t27').then((r) => r.text()).then((txt) => {
     const fx = window.__plateFx
     if (!fx || !fx.updateOptions) return
     const fontChanged = state.fontSize !== lastBake.fontSize || state.fontFamily !== lastBake.fontFamily || state.weight !== lastBake.weight
-    if (fontChanged) { patchSvgTexts(); rebakeLetters() }
+    if (fontChanged) { patchSvgTexts(); rebakeLetters() }   // the machine owns the re-bake
     // the knobs ride IN the patch: the engine merges them live (material size,
     // per-system options read per frame, sprite map rebuild) -- no re-init, no
     // cloud reset per tick, no flicker. A {target:same} patch merges nothing.
@@ -496,20 +540,31 @@ const IDEA_FACE = {
 const stateEl = document.getElementById('state')
 let ready = false
 let CURRENT_IDEA = IDEA_TEXT
-// the automatic bake loop can stall (a rejected flush ends its promise chain) (specs/particle_bakery.ecsm.t27):
+let bakeryFailures = 0
+// the letter re-bake is an EXPLICIT machine (specs/particle_bakery.ecsm.t27):
 // idle -> baking -> dirty (a new value mid-bake is queued, the LAST value wins)
 // -> failed (log, bounded retries) -> dead (terminal). The re-bake loop used to
 // be an implicit promise chain: one rejected flush killed it forever. Now no
 // path outside this machine may start a re-bake.
-let rebaking = false
+function bakeryEmit(event, ctx) {
+  const b = window.__bakeryRunner
+  if (!b) return Promise.resolve(null)
+  const before = b.state
+  return b.emit(event, ctx || {}).then((row) => {
+    if (b.state === 'failed' && before !== 'failed') bakeryFailures += 1
+    return row
+  })
+}
 function rebakeLetters() {
-  const T = window.T27Dust
-  if (!T || !T.morphScene || rebaking || !CURRENT_IDEA) return
-  rebaking = true
-  T.morphScene({ key: 'rebake:' + Date.now(), viewBox: CURRENT_IDEA.viewBox, html: CURRENT_IDEA.html })
-    .then(window.applyLetterState)
-    .catch(() => say('rebake failed'))
-    .then(() => { rebaking = false })
+  const b = window.__bakeryRunner
+  if (!b) return
+  if (b.state === 'failed') {
+    const left = b.machine_consts ? b.machine_consts.RETRY_MAX - bakeryFailures : 0
+    if (left > 0) { say('letter re-bake: bounded retry ' + (bakeryFailures + 1)); bakeryEmit('retry') }
+    else { say('letter re-bake: retries exhausted -- hard reload Cmd+Shift+R'); bakeryEmit('exhaust') }
+    return
+  }
+  bakeryEmit('rebake')   // idle -> begin_bake; baking/dirty -> queue (last value wins)
 }
 
 function say(s) { stateEl.textContent = s }
@@ -533,7 +588,8 @@ document.getElementById('hud').addEventListener('click', (e) => {
   say('assemble: cloud 280ms -> gather 1200ms -> ' + kind)
   window.T27Dust.morphScene({ key: 'demo:' + kind + ':' + Date.now(), viewBox: idea.viewBox, html: idea.html })
     .then(window.applyLetterState)   // fresh nodes carry the live letter state
-    .catch(() => say('morphScene failed'))
+    .then(() => bakeryEmit('baked'))
+    .catch((e) => { say('morphScene failed'); console.error('morphScene', e); bakeryEmit('bake_fail') })
 })
 
 const waitDust = () => (window.T27Dust ? window.T27Dust.mount(document.getElementById('root')).then(() => {
