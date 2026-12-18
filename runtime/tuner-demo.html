@@ -42,7 +42,7 @@
     var want = { weight: 300, fontSize: 90, fontFamily: 'JBM, ui-monospace, monospace' }
     try {
       localStorage.setItem('t27-tuner-state', JSON.stringify({ version: 'v2-law', state: want }))
-      localStorage.setItem('t27-build', 'letters-wm-v6')   // keep the build guard from re-routing
+      localStorage.setItem('t27-build', 'letters-wm-v8')   // keep the build guard from re-routing
     } catch (e) {}
     location.replace(location.pathname + '?e2e=2')
     return
@@ -71,7 +71,7 @@
 // one forced refresh per build: a cached page would keep showing old knob
 // behavior. The marker moves whenever the tuner build changes.
 ;(function () {
-  var BUILD = 'letters-wm-v6'
+  var BUILD = 'letters-wm-v8'
   try {
     if (localStorage.getItem('t27-build') !== BUILD) {
       localStorage.setItem('t27-build', BUILD)
@@ -104,13 +104,15 @@
   #tuner-t{color:#fff;font-weight:700;letter-spacing:.05em;margin-bottom:3px;display:flex;justify-content:space-between;align-items:center;cursor:pointer}
   #tuner-t span{font-weight:500;color:rgba(213,222,234,.7)}
   #tuner.collapsed #tuner-rows,#tuner.collapsed #tuner-json,#tuner.collapsed .tuner-btns{display:none}
-  #tuner-rows{display:flex;flex-wrap:wrap;gap:2px 12px}
-  .trow{display:flex;align-items:center;gap:5px;white-space:nowrap}
-  .trow label{width:88px;text-align:right;overflow:hidden;text-overflow:ellipsis}
-  .trow input[type=range]{width:88px}
-  .trow select{width:104px;font-size:10px;padding:1px}
-  .trow output{width:38px}
-  .trow{display:grid;grid-template-columns:52px 1fr 40px;align-items:center;gap:4px}
+  /* the bottom strip: one row = label + slider + value. Labels are FULLY
+     visible (no ellipsis, no 52px column); long names make the row wider and
+     the flex-wrap packs more rows per line as the viewport allows. */
+  #tuner-rows{display:flex;flex-wrap:wrap;gap:3px 14px}
+  .trow{display:flex;flex:0 0 auto;align-items:center;gap:6px;white-space:nowrap}
+  .trow label{flex:0 0 auto;width:auto;text-align:right;font-size:11px;overflow:visible}
+  .trow input[type=range]{width:92px}
+  .trow select{width:118px;font-size:11px;padding:1px}
+  .trow output{width:46px;font-size:11px}
   .trow label{color:rgba(213,222,234,.7);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .trow output{color:#e8eef6;text-align:right}
   .trow input[type=range]{width:100%;height:10px;accent-color:#e8eef6}
@@ -137,23 +139,34 @@ const KNOB_PHASE = {
   cloudDrift: 'cloud', cloudTwist: 'cloud', cloudArms: 'cloud',
   returnSpeed: 'morph', velocityInfluence: 'morph', displaceStrength: 'morph', displaceRadius: 'morph'
 }
-const TUNE = [
-  ['particleSize', 0.0005, 0.020, 0.0001],
-  ['sampling', 1, 4, 1],
-  ['cloudHold', 0, 5000, 20],
-  ['gatherMs', 0, 4000, 20],
-  ['cloud', 0, 6, 0.05],
-  ['cloudFill', 0.5, 4, 0.02],
-  ['cloudDrift', 0, 0.005, 0.00002],
-  ['cloudTwist', 1, 6, 0.02],
-  ['cloudArms', 1, 8, 1],
-  ['returnSpeed', 0, 1, 0.01],
-  ['velocityInfluence', 0, 1, 0.01],
-  ['displaceStrength', 0, 1, 0.01],
-  ['displaceRadius', 0, 0.4, 0.005],
-  ['fontSize', 24, 150, 1],
-  ['weight', 300, 800, 10]
-]
+// The knob ranges/steps are LAW (specs/particle_knobs.t27 -> generated/
+// particle_knobs.wasm): the panel used to carry them as literals here, which
+// the repo law forbids. Every row now seeds from the wasm; a missing fn fails
+// closed (the panel throws instead of inventing a range).
+// knob -> the law fn names (a NAME map: no numbers live here; the ranges and
+// steps come from the wasm). _eN suffixes are the fixed-point scale.
+const KNOB_LAW = {
+  particleSize: ['particle_size', 10000, '_e4'], sampling: ['sampling', 1, ''], cloudHold: ['cloud_hold', 1, ''],
+  gatherMs: ['gather_ms', 1, ''], cloud: ['cloud', 100, '_e2'], cloudFill: ['cloud_fill', 100, '_e2'],
+  cloudDrift: ['cloud_drift', 100000, '_e5'], cloudTwist: ['cloud_twist', 100, '_e2'], cloudArms: ['cloud_arms', 1, ''],
+  returnSpeed: ['return_speed', 100, '_e2'], velocityInfluence: ['velocity_influence', 100, '_e2'],
+  displaceStrength: ['displace_strength', 100, '_e2'], displaceRadius: ['displace_radius', 10000, '_e4'],
+  fontSize: ['font_size', 1, ''], weight: ['weight', 1, ''],
+}
+function knobLaw(name, part) {
+  const entry = KNOB_LAW[name]
+  if (!entry) throw new Error('t27-law: knob ' + name + ' not mapped')
+  const K = window.__law && window.__law.knobs
+  const fn = K && K['k_knob_' + entry[0] + '_' + part + entry[2]]
+  if (!fn) throw new Error('t27-law: k_knob_' + entry[0] + '_' + part + entry[2] + ' missing')
+  return fn() / entry[1]
+}
+let TUNE_CACHE = null
+const TUNE = () => {
+  if (TUNE_CACHE) return TUNE_CACHE
+  TUNE_CACHE = Object.keys(KNOB_LAW).map((n) => [n, knobLaw(n, 'lo'), knobLaw(n, 'hi'), knobLaw(n, 'step')])
+  return TUNE_CACHE
+}
 const rows = document.getElementById('tuner-rows')
 const jsonOut = document.getElementById('tuner-json')
 const state = {}
@@ -194,7 +207,7 @@ function themePlate() {
     plate.fontSize = urlFs !== undefined ? urlFs : (savedFs !== undefined ? savedFs : markupFs)
   }
   // iterate the KNOB LIST, not the partially-built state (early rows would miss it)
-  const knobNames = TUNE.map((r) => r[0]).concat(['fontFamily'])
+  const knobNames = TUNE().map((r) => r[0]).concat(['fontFamily'])
   for (const k of knobNames) {
     if (urlVal(k) !== undefined) plate[k] = urlVal(k)
     else if (saved && saved[k] !== undefined) plate[k] = saved[k]
@@ -204,7 +217,7 @@ function themePlate() {
 }
 function showJson() { showJsonWithState() }
 function fmt(v, st) { return Number(v).toFixed(st < 0.001 ? 5 : st < 1 ? 3 : 0) }
-for (const [k, lo, hi, st] of TUNE) {
+for (const [k, lo, hi, st] of TUNE()) {
   const row = document.createElement('div'); row.className = 'trow'
   const ph = KNOB_PHASE[k] || 'frame'
   const lab = document.createElement('label')
@@ -272,6 +285,7 @@ fetch('./specs/particle_bakery.ecsm.t27').then((r) => r.text()).then((txt) => {
       begin_bake: async () => {
         const T = window.T27Dust
         if (!T || !T.morphScene || !CURRENT_IDEA) throw new Error('no morph channel')
+        await window.ensureFonts()
         const p = T.morphScene({ key: 'rebake:' + Date.now(), viewBox: CURRENT_IDEA.viewBox, html: CURRENT_IDEA.html })
         // one chain, no throw: a rejected bake reports bake_fail to the machine
         // (an unhandled rejection here once left the machine stuck in `baking`).
@@ -586,10 +600,10 @@ document.getElementById('hud').addEventListener('click', (e) => {
   const fx = window.__plateFx
   if (fx && fx.updateOptions) fx.updateOptions({ cloud: 1.05, cloudHold: 280, gatherMs: 1200, cloudFill: 1.42, cloudDrift: 0.00068 })
   say('assemble: cloud 280ms -> gather 1200ms -> ' + kind)
-  window.T27Dust.morphScene({ key: 'demo:' + kind + ':' + Date.now(), viewBox: idea.viewBox, html: idea.html })
+  window.ensureFonts().then(() => window.T27Dust.morphScene({ key: 'demo:' + kind + ':' + Date.now(), viewBox: idea.viewBox, html: idea.html })
     .then(window.applyLetterState)   // fresh nodes carry the live letter state
     .then(() => bakeryEmit('baked'))
-    .catch((e) => { say('morphScene failed'); console.error('morphScene', e); bakeryEmit('bake_fail') })
+    .catch((e) => { say('morphScene failed'); console.error('morphScene', e); bakeryEmit('bake_fail') }))
 })
 
 const waitDust = () => (window.T27Dust ? window.T27Dust.mount(document.getElementById('root')).then(() => {
