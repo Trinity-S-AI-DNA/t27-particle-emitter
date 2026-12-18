@@ -42,7 +42,7 @@
     var want = { weight: 300, fontSize: 90, fontFamily: 'JBM, ui-monospace, monospace' }
     try {
       localStorage.setItem('t27-tuner-state', JSON.stringify({ version: 'v2-law', state: want }))
-      localStorage.setItem('t27-build', 'letters-wm-v10')   // keep the build guard from re-routing
+      localStorage.setItem('t27-build', 'letters-wm-v11')   // keep the build guard from re-routing
     } catch (e) {}
     location.replace(location.pathname + '?e2e=2')
     return
@@ -71,7 +71,7 @@
 // one forced refresh per build: a cached page would keep showing old knob
 // behavior. The marker moves whenever the tuner build changes.
 ;(function () {
-  var BUILD = 'letters-wm-v10'
+  var BUILD = 'letters-wm-v11'
   try {
     if (localStorage.getItem('t27-build') !== BUILD) {
       localStorage.setItem('t27-build', BUILD)
@@ -146,14 +146,17 @@ const KNOB_PHASE = {
 // knob -> the law fn names (a NAME map: no numbers live here; the ranges and
 // steps come from the wasm). _eN suffixes are the fixed-point scale.
 const KNOB_LAW = {
-  particleSize: ['particle_size', 10000, '_e4'], sampling: ['sampling', 1, ''], cloudHold: ['cloud_hold', 1, ''],
-  gatherMs: ['gather_ms', 1, ''], cloud: ['cloud', 100, '_e2'], cloudFill: ['cloud_fill', 100, '_e2'],
-  cloudDrift: ['cloud_drift', 100000, '_e5'], cloudTwist: ['cloud_twist', 100, '_e2'], cloudArms: ['cloud_arms', 1, ''],
-  returnSpeed: ['return_speed', 100, '_e2'], velocityInfluence: ['velocity_influence', 100, '_e2'],
-  displaceStrength: ['displace_strength', 100, '_e2'], displaceRadius: ['displace_radius', 10000, '_e4'],
-  fontSize: ['font_size', 1, ''], weight: ['weight', 1, ''],
-  letterSpacing: ['letter_spacing', 10000, '_e4'], slant: ['slant', 1, ''],
-  widthScale: ['width_scale', 100, '_e2'],
+  particleSize: ['particle_size', 10000, '_e4', 'd_particle_size_e4'], sampling: ['sampling', 1, '', 'd_sampling'],
+  cloudHold: ['cloud_hold', 1, '', 'd_cloud_hold_ms'], gatherMs: ['gather_ms', 1, '', 'd_gather_ms'],
+  cloud: ['cloud', 100, '_e2', 'd_cloud_e2'], cloudFill: ['cloud_fill', 100, '_e2', 'd_cloud_fill_e2'],
+  cloudDrift: ['cloud_drift', 100000, '_e5', 'd_cloud_drift_e5'], cloudTwist: ['cloud_twist', 100, '_e2', 'd_cloud_twist_e2'],
+  cloudArms: ['cloud_arms', 1, '', 'd_cloud_arms'], returnSpeed: ['return_speed', 100, '_e2', 'd_return_speed_e2'],
+  velocityInfluence: ['velocity_influence', 100, '_e2', 'd_velocity_influence_e2'],
+  displaceStrength: ['displace_strength', 100, '_e2', 'd_displace_strength_e2'],
+  displaceRadius: ['displace_radius', 10000, '_e4', 'd_displace_radius_e4'],
+  fontSize: ['font_size', 1, '', 'd_font_size'], weight: ['weight', 1, '', 'd_weight'],
+  letterSpacing: ['letter_spacing', 10000, '_e4', 'd_letter_spacing_e4'], slant: ['slant', 1, '', 'd_slant'],
+  widthScale: ['width_scale', 100, '_e2', 'd_width_scale_e2'],
 }
 function knobLaw(name, part) {
   const entry = KNOB_LAW[name]
@@ -220,9 +223,16 @@ function themePlate() {
   }
   // iterate the KNOB LIST, not the partially-built state (early rows would miss it)
   const knobNames = TUNE().map((r) => r[0]).concat(['fontFamily'])
+  const DEF = window.__law && window.__law.defaults
   for (const k of knobNames) {
+    const dflt = (entry) => {
+      const fn = DEF && DEF[entry[3]]
+      return fn ? fn() / entry[1] : undefined
+    }
+    const entry = KNOB_LAW[k]
     if (urlVal(k) !== undefined) plate[k] = urlVal(k)
     else if (saved && saved[k] !== undefined) plate[k] = saved[k]
+    else if (entry && dflt(entry) !== undefined) plate[k] = dflt(entry)
   }
   window.__plateDiag = plate
   return plate
