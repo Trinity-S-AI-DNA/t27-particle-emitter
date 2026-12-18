@@ -42,7 +42,7 @@
     var want = { weight: 300, fontSize: 90, fontFamily: 'JBM, ui-monospace, monospace' }
     try {
       localStorage.setItem('t27-tuner-state', JSON.stringify({ version: 'v2-law', state: want }))
-      localStorage.setItem('t27-build', 'letters-wm-v9')   // keep the build guard from re-routing
+      localStorage.setItem('t27-build', 'letters-wm-v10')   // keep the build guard from re-routing
     } catch (e) {}
     location.replace(location.pathname + '?e2e=2')
     return
@@ -71,7 +71,7 @@
 // one forced refresh per build: a cached page would keep showing old knob
 // behavior. The marker moves whenever the tuner build changes.
 ;(function () {
-  var BUILD = 'letters-wm-v9'
+  var BUILD = 'letters-wm-v10'
   try {
     if (localStorage.getItem('t27-build') !== BUILD) {
       localStorage.setItem('t27-build', BUILD)
@@ -98,7 +98,7 @@
   <div id="tuner-json"></div>
 </div>
 <style>
-  #tuner{position:fixed;left:8px;right:8px;bottom:26px;top:auto;z-index:99;width:auto;max-height:38vh;overflow:auto;
+  #tuner{position:fixed;left:8px;right:8px;bottom:26px;top:auto;z-index:99;width:auto;max-height:46vh;overflow:auto;
     background:rgba(0,0,0,.72);border:1px solid rgba(232,238,246,.22);border-radius:10px;padding:6px 8px;
     font:500 9px/1.35 ui-monospace,SFMono-Regular,monospace;color:rgba(232,238,246,.85)}
   #tuner-t{color:#fff;font-weight:700;letter-spacing:.05em;margin-bottom:3px;display:flex;justify-content:space-between;align-items:center;cursor:pointer}
@@ -109,8 +109,8 @@
      the flex-wrap packs more rows per line as the viewport allows. */
   #tuner-rows{display:flex;flex-wrap:wrap;gap:3px 14px}
   .trow{display:flex;flex:0 0 auto;align-items:center;gap:6px;white-space:nowrap}
-  .trow label{flex:0 0 auto;width:auto;text-align:right;font-size:11px;overflow:visible}
-  .trow input[type=range]{width:92px}
+  .trow label{flex:0 0 auto;width:auto;text-align:right;font-size:10px;overflow:visible;letter-spacing:0}
+  .trow input[type=range]{width:84px}
   .trow select{width:118px;font-size:11px;padding:1px}
   .trow output{width:46px;font-size:11px}
   .trow label{color:rgba(213,222,234,.7);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -152,6 +152,8 @@ const KNOB_LAW = {
   returnSpeed: ['return_speed', 100, '_e2'], velocityInfluence: ['velocity_influence', 100, '_e2'],
   displaceStrength: ['displace_strength', 100, '_e2'], displaceRadius: ['displace_radius', 10000, '_e4'],
   fontSize: ['font_size', 1, ''], weight: ['weight', 1, ''],
+  letterSpacing: ['letter_spacing', 10000, '_e4'], slant: ['slant', 1, ''],
+  widthScale: ['width_scale', 100, '_e2'],
 }
 function knobLaw(name, part) {
   const entry = KNOB_LAW[name]
@@ -205,6 +207,16 @@ function themePlate() {
     const urlFs = urlVal('fontSize')
     const savedFs = saved ? saved.fontSize : undefined
     plate.fontSize = urlFs !== undefined ? urlFs : (savedFs !== undefined ? savedFs : markupFs)
+  }
+  // the font surface defaults: spacing from the markup, slant 0, scale 1, case/anchor from the markup
+  {
+    const svgHead = document.querySelector('svg.dk-svg text')
+    const ls = svgHead && svgHead.getAttribute('letter-spacing')
+    plate.letterSpacing = ls ? Number(String(ls).replace('em', '')) : 0.06
+    if (plate.slant === undefined) plate.slant = 0
+    if (plate.widthScale === undefined) plate.widthScale = 1
+    if (plate.case === undefined) plate.case = (svgHead && svgHead.getAttribute('text-transform')) || 'none'
+    if (plate.anchor === undefined) plate.anchor = (svgHead && svgHead.getAttribute('text-anchor')) || 'middle'
   }
   // iterate the KNOB LIST, not the partially-built state (early rows would miss it)
   const knobNames = TUNE().map((r) => r[0]).concat(['fontFamily'])
@@ -268,7 +280,18 @@ for (const [name, css] of [['Outfit', 'Outfit, system-ui, sans-serif'], ['JBM', 
 state.fontFamily = themePlate().fontFamily || fsel.value
 fsel.value = state.fontFamily.includes('Outfit') ? fsel.value : (state.fontFamily.includes('JBM') ? fsel.options[1].value : fsel.options[2].value)
 fsel.addEventListener('change', () => { state.fontFamily = fsel.value; showJson() })
-frow.append(flab, fsel); rows.append(frow)
+// the CSS Text 4 surface: case (text-transform) + anchor (text-anchor) as selects
+const csel = document.createElement('select')
+for (const o of ['none', 'uppercase', 'lowercase']) { const op = document.createElement('option'); op.value = o; op.textContent = o; csel.appendChild(op) }
+csel.value = state.case || 'none'
+csel.addEventListener('change', () => { state.case = csel.value; showJson() })
+const asel = document.createElement('select')
+for (const o of ['start', 'middle', 'end']) { const op = document.createElement('option'); op.value = o; op.textContent = o; asel.appendChild(op) }
+asel.value = state.anchor || 'middle'
+asel.addEventListener('change', () => { state.anchor = asel.value; showJson() })
+const clab = document.createElement('label'); clab.textContent = 'case'
+const alab = document.createElement('label'); alab.textContent = 'anchor'
+frow.append(flab, fsel, clab, csel, alab, asel); rows.append(frow)
 // ---- online apply through the ECSM machine (specs/particle_tuner.ecsm.t27) ----
 fetch('./specs/particle_bakery.ecsm.t27').then((r) => r.text()).then((txt) => {
   // the letter re-bake machine: idle/baking/dirty/failed/dead. begin_bake only
@@ -339,6 +362,8 @@ fetch('./specs/particle_tuner.ecsm.t27').then((r) => r.text()).then((txt) => {
     const fx = window.__plateFx
     if (!fx || !fx.updateOptions) return
     const fontChanged = state.fontSize !== lastBake.fontSize || state.fontFamily !== lastBake.fontFamily || state.weight !== lastBake.weight
+      || state.letterSpacing !== lastBake.letterSpacing || state.slant !== lastBake.slant || state.widthScale !== lastBake.widthScale
+      || state.case !== lastBake.case || state.anchor !== lastBake.anchor
     if (fontChanged) { patchSvgTexts(); rebakeLetters() }   // the machine owns the re-bake
     // the knobs ride IN the patch: the engine merges them live (material size,
     // per-system options read per frame, sprite map rebuild) -- no re-init, no
@@ -349,7 +374,7 @@ fetch('./specs/particle_tuner.ecsm.t27').then((r) => r.text()).then((txt) => {
     const patch = {}
     for (const k in state) if (!BAKE_ONLY.includes(k)) patch[k] = state[k]
     fx.updateOptions(patch)
-    lastBake = { fontSize: state.fontSize, fontFamily: state.fontFamily, weight: state.weight }
+    lastBake = { fontSize: state.fontSize, fontFamily: state.fontFamily, weight: state.weight, letterSpacing: state.letterSpacing, slant: state.slant, widthScale: state.widthScale, case: state.case, anchor: state.anchor }
     saveState()
     showJsonWithState()
     if (window.__tunerRunner && (runner.state === 'idle' || runner.state === 'live' || runner.state === 'failed')) {
@@ -408,6 +433,15 @@ let svgObserver = null
 // captureSvgBase/patchSvgTexts/watchSvg, and a plain function in another script
 // cannot see them (the scene-script copy was silently dead code).
 window.applyLetterState = function () { captureSvgBase(); patchSvgTexts(); watchSvg() }
+// a bake that runs before the chosen font is loaded paints the FALLBACK family
+// (font-display:swap), and the bake dedup on the xml then never re-bakes: the
+// letters keep the wrong font forever. Any morph waits for the font first.
+window.ensureFonts = async function () {
+  const fam = (state.fontFamily || '').split(',')[0].trim()
+  if (fam && document.fonts && document.fonts.load) {
+    try { await document.fonts.load('400 ' + (state.fontSize || 120) + 'px ' + fam) } catch (e) {}
+  }
+}
 function watchSvg() {
   const svg = document.querySelector('svg.dk-svg')
   if (!svg || svgObserver) return
@@ -433,6 +467,18 @@ function patchSvgTexts() {
     const base = svgBaseMap.get(el)
     if (state.fontFamily) el.setAttribute('font-family', state.fontFamily)
     if (state.weight) el.setAttribute('font-weight', String(state.weight))
+    // the font surface (the layers from the research: fvar slnt/wdth + CSS Text 4)
+    if (state.letterSpacing !== undefined) el.setAttribute('letter-spacing', String(state.letterSpacing) + 'em')
+    if (state.case) el.setAttribute('text-transform', String(state.case))
+    if (state.anchor) el.setAttribute('text-anchor', String(state.anchor))
+    if (state.slant) el.style.fontStyle = 'oblique ' + state.slant + 'deg'
+    if (state.widthScale !== undefined && state.widthScale !== 1) {
+      // scaleX around the glyph's own box (transform-box: fill-box), else the
+      // anchor shifts the line sideways as it stretches
+      el.style.transformBox = 'fill-box'
+      el.style.transformOrigin = 'center'
+      el.style.transform = 'scaleX(' + state.widthScale + ')'
+    } else if (el.style.transform) { el.style.transform = '' }
     if (base.fs > 0) {
       // FIT INVARIANT (law: k_glyph_fit_margin_e2): a line wider than the plate
       // is clipped by the bake and the user sees cut glyphs. The live plate is
@@ -442,7 +488,8 @@ function patchSvgTexts() {
       let fs = Math.max(8, Math.round((base.fs * state.fontSize) / 120))
       const vb = svg.viewBox && svg.viewBox.baseVal
       const m = window.__law && window.__law.knobs && window.__law.knobs.k_glyph_fit_margin_e2
-      const margin = (m ? m() / 100 : 0.92)
+      if (!m) throw new Error('t27-law: k_glyph_fit_margin_e2 missing')   // fail-closed: no hand-written margin
+      const margin = m() / 100
       if (vb && vb.width > 0) {
         try {
           const meas = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
@@ -467,7 +514,8 @@ function patchSvgTexts() {
           const len = c.getComputedTextLength()
           meas.remove()
           const maxW = vb.width * margin
-          if (len > 0 && len > maxW) fs = Math.max(8, Math.round(fs * (maxW / len)))
+          const rendered = len * (state.widthScale || 1)
+          if (len > 0 && rendered > maxW) fs = Math.max(8, Math.round(fs * (maxW / rendered)))
         } catch (e) {}
       }
       el.setAttribute('font-size', String(fs))
@@ -477,7 +525,7 @@ function patchSvgTexts() {
 let lastInputAt = performance.now()
 let deb = null
 let quietTimer = null
-let lastBake = { fontSize: state.fontSize, fontFamily: state.fontFamily, weight: state.weight }
+let lastBake = { fontSize: state.fontSize, fontFamily: state.fontFamily, weight: state.weight, letterSpacing: state.letterSpacing, slant: state.slant, widthScale: state.widthScale, case: state.case, anchor: state.anchor }
 // saved state is versioned: a new law version drops the stale saved state
 function saveState() { try { localStorage.setItem(window.LS_KEY, JSON.stringify({ version: window.LS_VERSION, state })) } catch (e) {} }
 function showJsonWithState() {

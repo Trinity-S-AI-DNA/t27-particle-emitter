@@ -155,3 +155,28 @@ pub fn k_scene_cloud_drift_e5() -> u32 { return K_SCENE_CLOUD_DRIFT_E5; }
 pub const K_GLYPH_FIT_MARGIN_E2: u16 = 92;  // 0.92 of the plate width
 
 pub fn k_glyph_fit_margin_e2() -> u32 { return K_GLYPH_FIT_MARGIN_E2; }
+
+// ---- the font surface (the layers from the research) ----------------------
+// fvar axes: wght (have), ital/slnt (synthesized oblique for these fonts),
+// wdth (a scaleX transform -- visible for any font, no synthesis needed).
+// CSS Text 4: letter-spacing, text-transform (case), text-anchor (align).
+// Ranges are LAW; the knob strings (case/anchor options) are UI chrome.
+pub const K_KNOB_LETTER_SPACING_LO_E4: i16 = -600;  // -0.06 em (tight text allowed)
+pub const K_KNOB_LETTER_SPACING_HI_E4: u16 = 4000;  // 0.40 em
+pub const K_KNOB_LETTER_SPACING_STEP_E4: u16 = 25;  // 0.0025 em
+pub const K_KNOB_SLANT_LO: u16 = 0;                 // deg (oblique angle)
+pub const K_KNOB_SLANT_HI: u16 = 14;                // deg
+pub const K_KNOB_SLANT_STEP: u16 = 1;               // deg
+pub const K_KNOB_WIDTH_SCALE_LO_E2: u16 = 60;       // 0.60x
+pub const K_KNOB_WIDTH_SCALE_HI_E2: u16 = 160;      // 1.60x
+pub const K_KNOB_WIDTH_SCALE_STEP_E2: u16 = 5;      // 0.05x
+
+pub fn k_knob_letter_spacing_lo_e4() -> u32 { return K_KNOB_LETTER_SPACING_LO_E4; }
+pub fn k_knob_letter_spacing_hi_e4() -> u32 { return K_KNOB_LETTER_SPACING_HI_E4; }
+pub fn k_knob_letter_spacing_step_e4() -> u32 { return K_KNOB_LETTER_SPACING_STEP_E4; }
+pub fn k_knob_slant_lo() -> u32 { return K_KNOB_SLANT_LO; }
+pub fn k_knob_slant_hi() -> u32 { return K_KNOB_SLANT_HI; }
+pub fn k_knob_slant_step() -> u32 { return K_KNOB_SLANT_STEP; }
+pub fn k_knob_width_scale_lo_e2() -> u32 { return K_KNOB_WIDTH_SCALE_LO_E2; }
+pub fn k_knob_width_scale_hi_e2() -> u32 { return K_KNOB_WIDTH_SCALE_HI_E2; }
+pub fn k_knob_width_scale_step_e2() -> u32 { return K_KNOB_WIDTH_SCALE_STEP_E2; }
