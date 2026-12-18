@@ -67,7 +67,11 @@ committed wasm byte-for-byte.
 3. `node evidence/law-gate.js` — every law fn checked (24/24 expected).
 4. `node evidence/particle_tuner_ecsm/run-evidence.js` — the ECSM evidence
    (TRACE/DECIDED, breaches red).
-5. Browser check: `runtime/tuner-demo.html` served beside `generated/` and
+5. `node evidence/law-gate.js` -- every law fn (37/37 expected) AND
+   `node evidence/js-number-gate.js` -- the .t27 boundary BY SCRIPT: a glue
+   .js/.html carrying a number outside the allowlist FAILS the gate (the
+   cloud-scene preset was caught this way and moved into the spec).
+6. Browser check: `runtime/tuner-demo.html` served beside `generated/` and
    `runtime/`; the badge must read `[.. law:wasm]` and the engine options must
    match the wasm values.
 6. MCP check: `node mcp/mcp-smoke.js` — all tools pass against the live page.

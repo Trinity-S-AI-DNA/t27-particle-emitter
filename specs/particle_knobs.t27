@@ -134,3 +134,16 @@ pub fn k_knob_font_size_step() -> u32 { return K_KNOB_FONT_SIZE_STEP; }
 pub fn k_knob_weight_lo() -> u32 { return K_KNOB_WEIGHT_LO; }
 pub fn k_knob_weight_hi() -> u32 { return K_KNOB_WEIGHT_HI; }
 pub fn k_knob_weight_step() -> u32 { return K_KNOB_WEIGHT_STEP; }
+
+// ---- the cloud scene presets (the disassemble button's law) ----------------
+pub const K_SCENE_CLOUD_E2: u16 = 260;         // cloud 2.60 held
+pub const K_SCENE_CLOUD_HOLD_MS: u32 = 600000;  // hold the scatter ~10 min
+pub const K_SCENE_GATHER_MS: u16 = 1200;        // gather back on the next assemble
+pub const K_SCENE_CLOUD_FILL_E2: u16 = 190;     // 1.90
+pub const K_SCENE_CLOUD_DRIFT_E5: u16 = 12;     // 0.00012
+
+pub fn k_scene_cloud_e2() -> u32 { return K_SCENE_CLOUD_E2; }
+pub fn k_scene_cloud_hold_ms() -> u32 { return K_SCENE_CLOUD_HOLD_MS; }
+pub fn k_scene_gather_ms() -> u32 { return K_SCENE_GATHER_MS; }
+pub fn k_scene_cloud_fill_e2() -> u32 { return K_SCENE_CLOUD_FILL_E2; }
+pub fn k_scene_cloud_drift_e5() -> u32 { return K_SCENE_CLOUD_DRIFT_E5; }

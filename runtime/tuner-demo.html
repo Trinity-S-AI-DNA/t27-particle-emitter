@@ -592,13 +592,20 @@ document.getElementById('hud').addEventListener('click', (e) => {
     const fx = window.__plateFx
     if (!fx || !fx.updateOptions) { say('no engine handle (window.__plateFx)'); return }
     say('disassemble: pool scatters to galaxy cloud (held)')
-    fx.updateOptions({ cloud: 2.6, cloudHold: 600000, gatherMs: 1200, cloudFill: 1.9, cloudDrift: 0.0012 })
+    const sk = window.__law && window.__law.knobs
+    if (!sk) { say('no law handle'); return }
+    fx.updateOptions({ cloud: sk.k_scene_cloud_e2() / 100, cloudHold: sk.k_scene_cloud_hold_ms(), gatherMs: sk.k_scene_gather_ms(), cloudFill: sk.k_scene_cloud_fill_e2() / 100, cloudDrift: sk.k_scene_cloud_drift_e5() / 100000 })
     return
   }
   const idea = kind === 'face' ? IDEA_FACE : IDEA_TEXT
   CURRENT_IDEA = idea
   const fx = window.__plateFx
-  if (fx && fx.updateOptions) fx.updateOptions({ cloud: 1.05, cloudHold: 280, gatherMs: 1200, cloudFill: 1.42, cloudDrift: 0.00068 })
+  if (fx && fx.updateOptions) {
+    // the reset is the MOUNT-RESOLVED theme state (the law), not literals
+    const th = (window.T27DustFactory && window.T27DustFactory.getTheme && window.T27DustFactory.getTheme('tuned')) || {}
+    const p = th.plateParticle || {}
+    fx.updateOptions({ cloud: p.cloud, cloudHold: p.cloudHold, gatherMs: p.gatherMs, cloudFill: p.cloudFill, cloudDrift: p.cloudDrift })
+  }
   say('assemble: cloud 280ms -> gather 1200ms -> ' + kind)
   window.ensureFonts().then(() => window.T27Dust.morphScene({ key: 'demo:' + kind + ':' + Date.now(), viewBox: idea.viewBox, html: idea.html })
     .then(window.applyLetterState)   // fresh nodes carry the live letter state
