@@ -11,7 +11,7 @@
   async function load(base) {
     const law = {};
     for (const m of MODULES) {
-      const res = await fetch(base.replace(/\/$/, "") + "/" + m + ".wasm");
+      const res = await fetch(base.replace(/\/$/, "") + "/" + m + ".wasm", { cache: "no-store" });
       if (!res.ok) throw new Error("t27-law: " + m + ".wasm fetch " + res.status);
       const { instance } = await WebAssembly.instantiate(await res.arrayBuffer());
       const ex = {};
