@@ -20,6 +20,36 @@
   friends) are HTML-era artifacts: the factory must link the wasm law
   modules instead, and those files are replaced, never edited.
 
+## Which .js files may exist (the owner's rule, restated)
+
+**"У нас всё на .t27" means: everything that is LAW is .t27, executed as wasm.
+A .js file is legitimate ONLY if it carries no law numbers at all.** The
+allowed set in this repo:
+
+- `runtime/t27-law.js` -- the wasm loader (no numbers).
+- `runtime/tuner-machine.js` -- the ECSM grammar port: it parses the spec
+  TEXT, so the machine's states/bounds/guards stay in `specs/*.t27`.
+- `runtime/tuner-demo.html` -- the control surface (wheel + bridge client).
+- `mcp/tuner-mcp.js` + `mcp/mcp-smoke.js` -- tools + verification.
+
+Anything else in .js that holds a number the system obeys is a DEFECT and is
+deleted or moved into the spec. Concretely, the rule bites like this:
+
+- A knob's RANGE, step, default, bound (= WATCHDOG_MS), or guard value lives
+  in `specs/*.t27`; the JS reads it from the wasm (e.g. the bakery machine's
+  `WATCHDOG_MS` is a spec const, not a literal in the demo).
+- Runtime CONTROL FLOW (a bake loop, a try/catch, DOM wiring) has no numbers
+  of its own: hardening the loop with a `catch` adds no law value and is
+  glue. The moment such code needs a number, the number goes into the spec
+  FIRST and the code reads it from the law.
+- KNOWN VIOLATION, fix next (noted, not hidden): the demo's `TUNE` list
+  (slider ranges/steps/defaults for the 15 knobs) still lives inside
+  `runtime/tuner-demo.html` as literals. It moves into
+  `specs/particle_knobs.t27` -> wasm, and the panel seeds its rows from the
+  law. Until then, treat any NEW knob as a spec-first change.
+
+## Change the law here, nowhere else
+
 ## Change the law here, nowhere else
 
 1. Edit `specs/<name>.t27` (the fn bodies are the law).
