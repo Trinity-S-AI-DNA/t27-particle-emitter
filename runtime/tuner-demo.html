@@ -42,7 +42,7 @@
     var want = { weight: 300, fontSize: 90, fontFamily: 'JBM, ui-monospace, monospace' }
     try {
       localStorage.setItem('t27-tuner-state', JSON.stringify({ version: 'v2-law', state: want }))
-      localStorage.setItem('t27-build', 'letters-wm-v12')   // keep the build guard from re-routing
+      localStorage.setItem('t27-build', 'letters-wm-v10')   // keep the build guard from re-routing
     } catch (e) {}
     location.replace(location.pathname + '?e2e=2')
     return
@@ -71,7 +71,7 @@
 // one forced refresh per build: a cached page would keep showing old knob
 // behavior. The marker moves whenever the tuner build changes.
 ;(function () {
-  var BUILD = 'letters-wm-v12'
+  var BUILD = 'letters-wm-v10'
   try {
     if (localStorage.getItem('t27-build') !== BUILD) {
       localStorage.setItem('t27-build', BUILD)
@@ -146,17 +146,14 @@ const KNOB_PHASE = {
 // knob -> the law fn names (a NAME map: no numbers live here; the ranges and
 // steps come from the wasm). _eN suffixes are the fixed-point scale.
 const KNOB_LAW = {
-  particleSize: ['particle_size', 10000, '_e4', 'd_particle_size_e4'], sampling: ['sampling', 1, '', 'd_sampling'],
-  cloudHold: ['cloud_hold', 1, '', 'd_cloud_hold_ms'], gatherMs: ['gather_ms', 1, '', 'd_gather_ms'],
-  cloud: ['cloud', 100, '_e2', 'd_cloud_e2'], cloudFill: ['cloud_fill', 100, '_e2', 'd_cloud_fill_e2'],
-  cloudDrift: ['cloud_drift', 100000, '_e5', 'd_cloud_drift_e5'], cloudTwist: ['cloud_twist', 100, '_e2', 'd_cloud_twist_e2'],
-  cloudArms: ['cloud_arms', 1, '', 'd_cloud_arms'], returnSpeed: ['return_speed', 100, '_e2', 'd_return_speed_e2'],
-  velocityInfluence: ['velocity_influence', 100, '_e2', 'd_velocity_influence_e2'],
-  displaceStrength: ['displace_strength', 100, '_e2', 'd_displace_strength_e2'],
-  displaceRadius: ['displace_radius', 10000, '_e4', 'd_displace_radius_e4'],
-  fontSize: ['font_size', 1, '', 'd_font_size'], weight: ['weight', 1, '', 'd_weight'],
-  letterSpacing: ['letter_spacing', 10000, '_e4', 'd_letter_spacing_e4'], slant: ['slant', 1, '', 'd_slant'],
-  widthScale: ['width_scale', 100, '_e2', 'd_width_scale_e2'],
+  particleSize: ['particle_size', 10000, '_e4'], sampling: ['sampling', 1, ''], cloudHold: ['cloud_hold', 1, ''],
+  gatherMs: ['gather_ms', 1, ''], cloud: ['cloud', 100, '_e2'], cloudFill: ['cloud_fill', 100, '_e2'],
+  cloudDrift: ['cloud_drift', 100000, '_e5'], cloudTwist: ['cloud_twist', 100, '_e2'], cloudArms: ['cloud_arms', 1, ''],
+  returnSpeed: ['return_speed', 100, '_e2'], velocityInfluence: ['velocity_influence', 100, '_e2'],
+  displaceStrength: ['displace_strength', 100, '_e2'], displaceRadius: ['displace_radius', 10000, '_e4'],
+  fontSize: ['font_size', 1, ''], weight: ['weight', 1, ''],
+  letterSpacing: ['letter_spacing', 10000, '_e4'], slant: ['slant', 1, ''],
+  widthScale: ['width_scale', 100, '_e2'],
 }
 function knobLaw(name, part) {
   const entry = KNOB_LAW[name]
@@ -223,16 +220,9 @@ function themePlate() {
   }
   // iterate the KNOB LIST, not the partially-built state (early rows would miss it)
   const knobNames = TUNE().map((r) => r[0]).concat(['fontFamily'])
-  const DEF = window.__law && window.__law.defaults
   for (const k of knobNames) {
-    const dflt = (entry) => {
-      const fn = DEF && DEF[entry[3]]
-      return fn ? fn() / entry[1] : undefined
-    }
-    const entry = KNOB_LAW[k]
     if (urlVal(k) !== undefined) plate[k] = urlVal(k)
     else if (saved && saved[k] !== undefined) plate[k] = saved[k]
-    else if (entry && dflt(entry) !== undefined) plate[k] = dflt(entry)
   }
   window.__plateDiag = plate
   return plate
@@ -620,30 +610,11 @@ window.Image.prototype = _Img.prototype
     if (!W.K_DUST_CLOUD_HOLD_MS) W.K_DUST_CLOUD_HOLD_MS = String(law.kit.k_cloud_hold_ms())
     if (!W.K_DUST_GATHER_MS) W.K_DUST_GATHER_MS = String(law.kit.k_gather_ms())
     window.__law = law
-    // the readability envelope: the kit constants the letter system reads,
-    // seeded from the wasm law BEFORE the bundle injects (fail-closed: a
-    // missing fn throws here, the letters never fall back to a hand number)
-    const R = law.readability
-    if (!R || !R.k_read_sampling_max || !R.k_letter_grain_max_e4) throw new Error('t27-law: readability module missing')
-    window.T27DustUiKit = window.T27DustUiKit || {}
-    window.T27DustUiKit.K_READ_SAMPLING_MAX = String(R.k_read_sampling_max())
-    window.T27DustUiKit.K_LETTER_GRAIN_MAX_E4 = String(R.k_letter_grain_max_e4())
     document.dispatchEvent(new Event('law-ready'))
     // the bundle is injected HERE, after the law: a static tag would race the
     // async law load and the engine would read site defaults, not wasm law
     const s = document.createElement('script')
     s.src = './widgets/dust/dust.bundle.js'
-    // the contract object REPLACES T27DustUiKit at the bundle's execution,
-    // so the readability constants are seeded on load, after the contract,
-    // before any word system is created (fail-closed: missing fn -> throw)
-    s.addEventListener('load', () => {
-      const R = law && law.readability
-      if (!R || !R.k_read_sampling_max || !R.k_letter_grain_max_e4) {
-        throw new Error('t27-law: readability module missing -- letters stay dark')
-      }
-      window.T27DustUiKit.K_READ_SAMPLING_MAX = String(R.k_read_sampling_max())
-      window.T27DustUiKit.K_LETTER_GRAIN_MAX_E4 = String(R.k_letter_grain_max_e4())
-    })
     document.body.appendChild(s)
   }).catch((e) => {
     const st = document.getElementById('state')

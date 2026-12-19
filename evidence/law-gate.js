@@ -5,7 +5,7 @@
 const fs = require("fs");
 const path = require("path");
 
-const SPECS = ["particle_bake", "particle_cloud", "particle_morph", "particle_emitter", "particle_kit", "particle_knobs", "particle_defaults", "particle_readability"];
+const SPECS = ["particle_bake", "particle_cloud", "particle_morph", "particle_emitter", "particle_kit", "particle_knobs"];
 const law = {};
 
 (async () => {
@@ -18,7 +18,7 @@ const law = {};
     }
     law[s] = ex;
   }
-  const kit = law.particle_kit, bake = law.particle_bake, cloud = law.particle_cloud, morph = law.particle_morph, em = law.particle_emitter, knobs = law.particle_knobs, def = law.particle_defaults, rd = law.particle_readability;
+  const kit = law.particle_kit, bake = law.particle_bake, cloud = law.particle_cloud, morph = law.particle_morph, em = law.particle_emitter, knobs = law.particle_knobs;
 
   let checks = 0, bad = 0;
   const eq = (name, got, want) => {
@@ -33,30 +33,6 @@ const law = {};
   eq("kit.k_cloud_hold_ms", kit.k_cloud_hold_ms(), 280);
   eq("kit.k_gather_ms", kit.k_gather_ms(), 1200);
   eq("kit.influence_world(8)", kit.influence_world(8), 0.08);
-  // defaults: the owner-approved STARTING values (seed order: URL > saved > defaults > law)
-  eq("defaults.d_particle_size_e4", def.d_particle_size_e4(), 23);
-  eq("defaults.d_sampling", def.d_sampling(), 3);
-  eq("defaults.d_cloud_hold_ms", def.d_cloud_hold_ms(), 1960);
-  eq("defaults.d_gather_ms", def.d_gather_ms(), 1200);
-  eq("defaults.d_cloud_e2", def.d_cloud_e2(), 105);
-  eq("defaults.d_cloud_fill_e2", def.d_cloud_fill_e2(), 216);
-  eq("defaults.d_cloud_drift_e5", def.d_cloud_drift_e5(), 28);
-  eq("defaults.d_cloud_twist_e2", def.d_cloud_twist_e2(), 394);
-  eq("defaults.d_cloud_arms", def.d_cloud_arms(), 7);
-  eq("defaults.d_return_speed_e2", def.d_return_speed_e2(), 55);
-  eq("defaults.d_velocity_influence_e2", def.d_velocity_influence_e2(), 42);
-  eq("defaults.d_displace_strength_e2", def.d_displace_strength_e2(), 61);
-  eq("defaults.d_displace_radius_e4", def.d_displace_radius_e4(), 2800);
-  eq("defaults.d_font_size", def.d_font_size(), 149);
-  eq("defaults.d_weight", def.d_weight(), 560);
-  eq("defaults.d_letter_spacing_e4", def.d_letter_spacing_e4(), 4000);
-  eq("defaults.d_slant", def.d_slant(), 0);
-  eq("defaults.d_width_scale_e2", def.d_width_scale_e2(), 100);
-  // readability: the letters' legibility envelope (measured, see the module header)
-  eq("read.k_read_sampling_max", rd.k_read_sampling_max(), 1);
-  eq("read.k_letter_grain_max_e4", rd.k_letter_grain_max_e4(), 1070);
-  eq("read.k_read_k_e3", rd.k_read_k_e3(), 350);
-  eq("read.k_read_hole_open_pct", rd.k_read_hole_open_pct(), 50);
   // knobs: the panel's row ranges read from this module (no literals in JS)
   eq("knobs.k_font_size_lo", knobs.k_knob_font_size_lo(), 24);
   eq("knobs.k_font_size_hi", knobs.k_knob_font_size_hi(), 150);
