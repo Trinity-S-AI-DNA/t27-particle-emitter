@@ -1,0 +1,47 @@
+name: spec-tests
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "specs/**"
+      - ".github/workflows/spec-tests.yml"
+  pull_request:
+    paths:
+      - "specs/**"
+      - ".github/workflows/spec-tests.yml"
+  workflow_dispatch:
+
+jobs:
+  t27c:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Language law: authored code is .t27 only. The gate runs the canonical
+      # compiler, the same gate t27-agents-harness runs (registry-validation.yml).
+      - name: Install t27c
+        run: |
+          curl -fsSL https://t27.ai/install.sh | sh
+          echo "$HOME/.t27/bin" >> $GITHUB_PATH
+
+      - name: L3 ASCII check (specs are ASCII-only)
+        run: |
+          if grep -rP '[^\x00-\x7F]' specs/; then
+            echo "L3 violation: non-ASCII byte in specs/"
+            exit 1
+          fi
+          echo "L3 clean: specs/ is ASCII-only"
+
+      - name: ECSM door + trace generation (lifecycle)
+        run: |
+          t27c ecsm-gen-trace specs/particle_lifecycle.ecsm.t27
+
+      - name: Spec tests
+        run: |
+          t27c test-report specs/particle_emitter.t27
+          t27c test-report specs/particle_bake.t27
+          t27c test-report specs/particle_cloud.t27
+          t27c test-report specs/particle_morph.t27
+          t27c test-report specs/particle_kit.t27
+          t27c test-report specs/particle_lifecycle.ecsm.t27
