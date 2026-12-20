@@ -13,10 +13,8 @@
   #root{position:fixed;inset:0;display:grid;place-items:center}
   #plate{width:min(880px,86vw);height:auto}
   #state{position:fixed;left:0;right:0;bottom:8px;z-index:99;text-align:center;color:rgba(213,222,234,.65);font-size:12px}
-  /* A real @font-face: document.fonts.ready never settles on a page with an
-     empty font set (Chrome quirk; the factory gates startPlates on it). */
-  @font-face{font-family:Outfit;src:url(outfit.woff2) format('woff2');font-weight:400 800;font-display:swap}
-  @font-face{font-family:JBM;src:url(jb-cyr.woff2) format('woff2');font-display:swap}
+  /* Outfit/JBM woff2 are not vendored in this repo, so no @font-face is
+     declared; the stack falls back to system-ui. */
   body,#plate text{font-family:Outfit,JBM,system-ui,sans-serif}
 </style>
 </head>
