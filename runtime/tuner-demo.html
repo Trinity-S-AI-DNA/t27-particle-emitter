@@ -293,7 +293,7 @@ const clab = document.createElement('label'); clab.textContent = 'case'
 const alab = document.createElement('label'); alab.textContent = 'anchor'
 frow.append(flab, fsel, clab, csel, alab, asel); rows.append(frow)
 // ---- online apply through the ECSM machine (specs/particle_tuner.ecsm.t27) ----
-fetch('./specs/particle_bakery.ecsm.t27').then((r) => r.text()).then((txt) => {
+fetch('/specs/particle_bakery.ecsm.t27').then((r) => r.text()).then((txt) => {
   // the letter re-bake machine: idle/baking/dirty/failed/dead. begin_bake only
   // STARTS the re-morph (it does not await it) so the machine sits in `baking`
   // while the bake runs -- a new knob value then queues as `dirty` and the LAST
@@ -338,7 +338,7 @@ fetch('./specs/particle_bakery.ecsm.t27').then((r) => r.text()).then((txt) => {
   window.__bakeryRunner.machine_consts = machine.consts
   console.log('particle_bakery machine live:', machine.machine, '->', window.__bakeryRunner.state)
 }).catch((e) => console.error('bakery spec failed to load', e))
-fetch('./specs/particle_tuner.ecsm.t27').then((r) => r.text()).then((txt) => {
+fetch('/specs/particle_tuner.ecsm.t27').then((r) => r.text()).then((txt) => {
   const M = EcsmTunerMachine.parseMachine(txt)
   const runner = EcsmTunerMachine.createRunner(M, {
     guards: {
@@ -560,7 +560,7 @@ bootTuner()
 <script>
 (async () => {
   try {
-    const r = await fetch('./widgets/dust/dust.bundle.js', { cache: 'no-store' })
+    const r = await fetch('/widgets/dust/dust.bundle.js', { cache: 'no-store' })
     const b = new Uint8Array(await r.arrayBuffer())
     const h = await crypto.subtle.digest('SHA-256', b)
     const sha = [...new Uint8Array(h)].map(x => x.toString(16).padStart(2, '0')).join('').slice(0, 12)
@@ -580,7 +580,7 @@ const _Img = window.Image
 window.Image = function () { const i = new _Img(); i.__rec = { t: Date.now(), done: 'PENDING' }; window.__imgs = window.__imgs || []; window.__imgs.push(i.__rec); return i }
 window.Image.prototype = _Img.prototype
 </script>
-<script src="./runtime/t27-law.js"></script>
+<script src="/runtime/t27-law.js"></script>
 <script>
 (function () {
   const q = new URLSearchParams(location.search)
@@ -603,7 +603,7 @@ window.Image.prototype = _Img.prototype
   if (q.get('particleSize')) W.K_DUST_PARTICLE_SIZE_E4 = String(Math.round(Number(q.get('particleSize')) * 10000))
   else if (saved && saved.particleSize !== undefined) W.K_DUST_PARTICLE_SIZE_E4 = String(Math.round(Number(saved.particleSize) * 10000))
   window.T27_WIDGET = W
-  window.T27Law.load('./generated').then((law) => {
+  window.T27Law.load('/generated').then((law) => {
     // the wasm law fills only what the URL and the saved state did not set
     if (!W.K_DUST_SAMPLING) W.K_DUST_SAMPLING = String(law.kit.k_sampling())
     if (!W.K_DUST_PARTICLE_SIZE_E4) W.K_DUST_PARTICLE_SIZE_E4 = String(law.kit.k_particle_size_e4())
@@ -614,7 +614,7 @@ window.Image.prototype = _Img.prototype
     // the bundle is injected HERE, after the law: a static tag would race the
     // async law load and the engine would read site defaults, not wasm law
     const s = document.createElement('script')
-    s.src = './widgets/dust/dust.bundle.js'
+    s.src = '/widgets/dust/dust.bundle.js'
     document.body.appendChild(s)
   }).catch((e) => {
     const st = document.getElementById('state')
@@ -623,7 +623,7 @@ window.Image.prototype = _Img.prototype
   })
 })()
 </script>
-<script src="./runtime/tuner-machine.js"></script>
+<script src="/runtime/tuner-machine.js"></script>
 <script>
 const IDEA_TEXT = {
   viewBox: '0 0 1600 612',
