@@ -1,0 +1,52 @@
+// SPDX-License-Identifier: Apache-2.0
+// particle_defaults -- the STARTING knob values for the tuner (owner-approved).
+//
+// The user dialled a look (2026-12-18) and asked for it as the default: these
+// are the values a fresh panel starts from, sitting BETWEEN the saved state
+// and the wasm law in the seed order (URL > saved > defaults > law). The law
+// numbers (ranges) stay in particle_knobs.t27; the STARTING values live here.
+//
+// Fixed-point: *_E2 = value * 100, *_E4 = value * 10000, *_E5 = value * 100000.
+
+module particle_defaults;
+
+    // the engine knobs (the user's dial)
+    pub const D_PARTICLE_SIZE_E4: u16 = 23;        // 0.0023 (the dot size that reads)
+    pub const D_SAMPLING: u16 = 3;                 // 3 (the scroll path stays live)
+    pub const D_CLOUD_HOLD_MS: u16 = 1960;         // 1960 ms
+    pub const D_GATHER_MS: u16 = 1200;             // 1200 ms
+    pub const D_CLOUD_E2: u16 = 105;               // 1.05
+    pub const D_CLOUD_FILL_E2: u16 = 216;          // 2.16
+    pub const D_CLOUD_DRIFT_E5: u16 = 28;          // 0.00028
+    pub const D_CLOUD_TWIST_E2: u16 = 394;         // 3.94
+    pub const D_CLOUD_ARMS: u16 = 7;               // 7
+    pub const D_RETURN_SPEED_E2: u16 = 55;         // 0.55
+    pub const D_VELOCITY_INFLUENCE_E2: u16 = 42;   // 0.42
+    pub const D_DISPLACE_STRENGTH_E2: u16 = 61;    // 0.61
+    pub const D_DISPLACE_RADIUS_E4: u16 = 2800;    // 0.28
+
+    // the letter knobs (the markup seeds the rest: family/case/anchor)
+    pub const D_FONT_SIZE: u16 = 149;              // 149 px
+    pub const D_WEIGHT: u16 = 560;                 // 560
+    pub const D_LETTER_SPACING_E4: i16 = 4000;     // 0.40 em (wide, reads)
+    pub const D_SLANT: u16 = 0;                    // 0 deg
+    pub const D_WIDTH_SCALE_E2: u16 = 100;         // 1.00x
+
+    pub fn d_particle_size_e4() -> u32 { return D_PARTICLE_SIZE_E4; }
+    pub fn d_sampling() -> u32 { return D_SAMPLING; }
+    pub fn d_cloud_hold_ms() -> u32 { return D_CLOUD_HOLD_MS; }
+    pub fn d_gather_ms() -> u32 { return D_GATHER_MS; }
+    pub fn d_cloud_e2() -> u32 { return D_CLOUD_E2; }
+    pub fn d_cloud_fill_e2() -> u32 { return D_CLOUD_FILL_E2; }
+    pub fn d_cloud_drift_e5() -> u32 { return D_CLOUD_DRIFT_E5; }
+    pub fn d_cloud_twist_e2() -> u32 { return D_CLOUD_TWIST_E2; }
+    pub fn d_cloud_arms() -> u32 { return D_CLOUD_ARMS; }
+    pub fn d_return_speed_e2() -> u32 { return D_RETURN_SPEED_E2; }
+    pub fn d_velocity_influence_e2() -> u32 { return D_VELOCITY_INFLUENCE_E2; }
+    pub fn d_displace_strength_e2() -> u32 { return D_DISPLACE_STRENGTH_E2; }
+    pub fn d_displace_radius_e4() -> u32 { return D_DISPLACE_RADIUS_E4; }
+    pub fn d_font_size() -> u32 { return D_FONT_SIZE; }
+    pub fn d_weight() -> u32 { return D_WEIGHT; }
+    pub fn d_letter_spacing_e4() -> u32 { return D_LETTER_SPACING_E4; }
+    pub fn d_slant() -> u32 { return D_SLANT; }
+    pub fn d_width_scale_e2() -> u32 { return D_WIDTH_SCALE_E2; }

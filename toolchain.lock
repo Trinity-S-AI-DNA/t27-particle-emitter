@@ -1,0 +1,23 @@
+# toolchain.lock -- the pinned build tools. Losing a scratch directory (24h
+# pruning) must never block the law again: every path here is PERMANENT.
+
+[t27c]
+version = "0.5.2"
+source_repo = "https://github.com/Trinity-S-AI-DNA/t27.git"
+source_commit = "ac6e2574"          # bootstrap verified for 0.5.2
+binary_path = "~/.t27/bin/t27c"
+binary_sha256 = "59f49e4228c18e32494924369a53c5eb8bb1d8f6f8481dd7635c21b510c2001a"
+built_from = "~/src/t27/target/release/t27c"
+reproducibility = "t27c gen-wasm specs/particle_bake.t27 is byte-identical to generated/particle_bake.wat (verified)"
+
+[wat2wasm]
+impl = "node + wabt (npm package), NOT the CLI wabt (scratch-deleted)"
+wrapper = "~/.t27/bin/wat2wasm.js"
+wabt_pkg = "wabt@1.0.36"
+wabt_dir = "~/.t27/tools (node_modules pinned there)"
+
+[build flow]
+regenerate = "t27c gen-wasm specs/<name>.t27 > /tmp/<name>.wat && node ~/.t27/bin/wat2wasm.js /tmp/<name>.wat generated/<name>.wasm"
+gates = ["node evidence/law-gate.js (37/37, 92 fns across 6 wasm)",
+         "node evidence/particle_tuner_ecsm/run-evidence.js",
+         "node evidence/particle_bakery_ecsm/run-evidence.js"]

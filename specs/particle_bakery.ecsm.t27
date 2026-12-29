@@ -1,0 +1,55 @@
+// SPDX-License-Identifier: Apache-2.0
+// particle_bakery -- ECSM for the letter re-bake (browser consumer).
+// Grammar per t27-ecsm-core (machine/state/on/when/do/within/goto); the door
+// is decide_line: the inclusive bound holds, and a breach fails closed.
+//
+// The bakery used to be an implicit promise chain with two states: "running"
+// and "dead". One rejected flush moved it to the absorbing `dead` forever --
+// the letters froze even though the svg attributes kept changing. This machine
+// makes the loop explicit (Harel-style: the states are named, not implied by
+// a promise chain):
+//
+//   idle -> baking        (a knob touches a letter knob)
+//   baking -> dirty       (a NEW value arrives mid-bake: the LAST value wins)
+//   dirty -> baking       (the finished bake starts the last value)
+//   baking/dirty -> failed (the flush rejected: log, bounded retries)
+//   failed -> baking      (retry) / failed -> dead (exhausted, terminal)
+//
+// Nothing outside this machine may start a re-bake: every change enters
+// through the `rebake` event from `idle`, or is queued from `baking`/`dirty`.
+
+module particle_bakery;
+
+    pub const SETTLE_MS: usize = 350;    // knob debounce: knobs settled
+    pub const APPLY_MS: usize = 200;     // queue/finish/log action bound (sync)
+    pub const REBAKE_MS: usize = 2500;   // re-bake action bound (re-morph)
+    pub const WATCHDOG_MS: usize = 3100; // REBAKE_MS + 600: no bake may sit in
+                                         // baking/dirty past this -- if neither
+                                         // baked nor bake_fail arrives, the
+                                         // host fails closed on the watchdog
+    pub const RETRY_MAX: usize = 3;      // bounded retries per bake
+
+    machine particle_bakery {
+        initial idle;
+        state idle {
+            on rebake do begin_bake within REBAKE_MS goto baking;
+        }
+        state baking {
+            on rebake do queue within APPLY_MS goto dirty;
+            on baked do finish within APPLY_MS goto idle;
+            on bake_fail do log_error within APPLY_MS goto failed;
+        }
+        state dirty {
+            on rebake do queue within APPLY_MS goto dirty;
+            on baked do begin_bake within REBAKE_MS goto baking;
+            on bake_fail do log_error within APPLY_MS goto failed;
+        }
+        state failed {
+            on retry when retries_left do begin_bake within REBAKE_MS goto baking;
+            on exhaust do report within APPLY_MS goto dead;
+            terminal;
+        }
+        state dead {
+            terminal;
+        }
+    }

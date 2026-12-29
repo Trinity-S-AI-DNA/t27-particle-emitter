@@ -1,0 +1,18 @@
+{
+  "initial": "idle",
+  "final": "dead",
+  "steps": 15,
+  "passed": 14,
+  "failed": 1,
+  "failures": 2,
+  "dead_is_terminal": true,
+  "queued_transitions": 3,
+  "recovery_path": [
+    "(bake_fail no-op in failed)",
+    "failed -retry-> baking",
+    "baking -baked-> idle",
+    "idle -rebake-> baking",
+    "baking -baked-> idle"
+  ],
+  "real_rebake_ms_under_bound": true
+}

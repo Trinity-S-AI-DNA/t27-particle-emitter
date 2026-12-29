@@ -5,7 +5,7 @@
 const fs = require("fs");
 const path = require("path");
 
-const SPECS = ["particle_bake", "particle_cloud", "particle_morph", "particle_emitter", "particle_kit"];
+const SPECS = ["particle_bake", "particle_cloud", "particle_morph", "particle_emitter", "particle_kit", "particle_knobs"];
 const law = {};
 
 (async () => {
@@ -18,7 +18,7 @@ const law = {};
     }
     law[s] = ex;
   }
-  const kit = law.particle_kit, bake = law.particle_bake, cloud = law.particle_cloud, morph = law.particle_morph, em = law.particle_emitter;
+  const kit = law.particle_kit, bake = law.particle_bake, cloud = law.particle_cloud, morph = law.particle_morph, em = law.particle_emitter, knobs = law.particle_knobs;
 
   let checks = 0, bad = 0;
   const eq = (name, got, want) => {
@@ -33,6 +33,20 @@ const law = {};
   eq("kit.k_cloud_hold_ms", kit.k_cloud_hold_ms(), 280);
   eq("kit.k_gather_ms", kit.k_gather_ms(), 1200);
   eq("kit.influence_world(8)", kit.influence_world(8), 0.08);
+  // knobs: the panel's row ranges read from this module (no literals in JS)
+  eq("knobs.k_font_size_lo", knobs.k_knob_font_size_lo(), 24);
+  eq("knobs.k_font_size_hi", knobs.k_knob_font_size_hi(), 150);
+  eq("knobs.k_font_size_step", knobs.k_knob_font_size_step(), 1);
+  eq("knobs.k_weight_lo", knobs.k_knob_weight_lo(), 300);
+  eq("knobs.k_weight_hi", knobs.k_knob_weight_hi(), 800);
+  eq("knobs.k_weight_step", knobs.k_knob_weight_step(), 10);
+  eq("knobs.k_particle_size_lo_e4", knobs.k_knob_particle_size_lo_e4(), 5);
+  eq("knobs.k_particle_size_hi_e4", knobs.k_knob_particle_size_hi_e4(), 200);
+  eq("knobs.k_sampling_lo", knobs.k_knob_sampling_lo(), 1);
+  eq("knobs.k_sampling_hi", knobs.k_knob_sampling_hi(), 4);
+  eq("knobs.k_cloud_drift_hi_e5", knobs.k_knob_cloud_drift_hi_e5(), 50);
+  eq("knobs.k_displace_radius_hi_e4", knobs.k_knob_displace_radius_hi_e4(), 4000);
+  eq("knobs.k_displace_radius_step_e4", knobs.k_knob_displace_radius_step_e4(), 50);
   // bake: crush, ink, spacing, safe frame
   eq("bake.k_luma_crush", bake.k_luma_crush(), 90);
   eq("bake.crush(90)", bake.crush(90), false);
