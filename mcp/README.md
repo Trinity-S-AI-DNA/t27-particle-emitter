@@ -27,7 +27,7 @@ As a stdio MCP server in the client config:
   "mcpServers": {
     "t27-dust-tuner": {
       "command": "node",
-      "args": ["/Users/playra/t27-particle-emitter/mcp/tuner-mcp.js"],
+      "args": ["/absolute/path/to/t27-particle-emitter/mcp/tuner-mcp.js"],
       "env": { "TUNER_BRIDGE_PORT": "8940" }
     }
   }

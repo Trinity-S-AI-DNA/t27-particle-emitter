@@ -14,9 +14,9 @@
 "use strict";
 const fs = require("fs");
 const path = require("path");
-const M = require("/Users/playra/t27-particle-emitter/runtime/tuner-machine.js");
+const M = require(path.join(__dirname, "..", "..", "runtime", "tuner-machine.js"));
 
-const spec = fs.readFileSync("/Users/playra/t27-particle-emitter/specs/particle_bakery.ecsm.t27", "utf8");
+const spec = fs.readFileSync(path.join(__dirname, "..", "..", "specs", "particle_bakery.ecsm.t27"), "utf8");
 const machine = M.parseMachine(spec);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
