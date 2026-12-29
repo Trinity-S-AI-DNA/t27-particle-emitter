@@ -51,6 +51,13 @@ pub const BOOT_FORBID_PROSE : u8 = 1;
 
 ; ---- Budget + hygiene ----------------------------------------------------------------
 pub const K_MAX_PARTICLES : u32 = 240000;
+; ---- Adaptive governor deckStep tiers (0=full, 1=half density, 2=quarter) ---------
+pub const K_DECK_STEP_T0 : u8 = 1;
+pub const K_DECK_STEP_T1 : u8 = 2;
+pub const K_DECK_STEP_T2 : u8 = 4;
+pub const K_BUDGET_T0 : u32 = 72000;
+pub const K_BUDGET_T1 : u32 = 24000;
+pub const K_BUDGET_T2 : u32 = 8000;
 pub const K_FLUSH_IDLE_MS : u16 = 180;
 pub const K_NO_GLOBALS : u8 = 1;      ; installGlobals() is opt-in
 pub const K_REDUCED_MOTION : u8 = 1;  ; prefers-reduced-motion honored
@@ -100,5 +107,25 @@ pub fn k_velocity_influence_e2() -> u32 { return K_VELOCITY_INFLUENCE_E2; }
 pub fn k_canvas_long() -> u32 { return K_CANVAS_LONG; }
 pub fn k_max_particles() -> u32 { return K_MAX_PARTICLES; }
 pub fn k_flush_idle_ms() -> u32 { return K_FLUSH_IDLE_MS; }
+pub fn deck_step_for_tier(tier: u32) -> u32 {
+    if (tier == 0) { return K_DECK_STEP_T0; }
+    if (tier == 1) { return K_DECK_STEP_T1; }
+    return K_DECK_STEP_T2;
+}
+pub fn budget_for_tier(tier: u32) -> u32 {
+    if (tier == 0) { return K_BUDGET_T0; }
+    if (tier == 1) { return K_BUDGET_T1; }
+    return K_BUDGET_T2;
+}
 pub fn size_world(e4: f64) -> f64 { return e4 / 10000.0; }
 pub fn influence_world(e2: f64) -> f64 { return e2 / 100.0; }
+
+test kit_governor_deck_step {
+    assert deck_step_for_tier(0) == 1;
+    assert deck_step_for_tier(1) == 2;
+    assert deck_step_for_tier(2) == 4;
+    assert deck_step_for_tier(9) == 4;
+    assert budget_for_tier(0) > budget_for_tier(1);
+    assert budget_for_tier(1) > budget_for_tier(2);
+    assert budget_for_tier(0) <= K_MAX_PARTICLES;
+}
