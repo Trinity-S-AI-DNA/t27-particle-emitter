@@ -126,3 +126,9 @@ JS is a defect, the same way a host that writes logic beside the wasm.
   1200` — read through `law.kit.k_*()`), the tuner seeds from the same wasm
   law, and knob applies still run through the ECSM. No JS law number anywhere
   on that path.
+
+## Used by `t27-apps-factory`
+
+Reading surfaces in apps built by [`Trinity-S-AI-DNA/t27-apps-factory`](https://github.com/Trinity-S-AI-DNA/t27-apps-factory) (`specs/factory_core.t27`) are drawn by this star-dust particle engine over real, accessible DOM text.
+
+Related repos: [`t27`](https://github.com/Trinity-S-AI-DNA/t27) · [`t27-ui-kit`](https://github.com/Trinity-S-AI-DNA/t27-ui-kit) · [`t27-ecsm-core`](https://github.com/Trinity-S-AI-DNA/t27-ecsm-core) · [`t27-agents-harness`](https://github.com/Trinity-S-AI-DNA/t27-agents-harness) · [`t27os-ladder`](https://github.com/Trinity-S-AI-DNA/t27os-ladder)
